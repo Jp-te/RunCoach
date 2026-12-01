@@ -85,7 +85,7 @@ export default function PlanPanel({ athleteId, professorId }: { athleteId: strin
               </div>
               <div className="flex flex-wrap gap-2">
                 <Button size="sm" variant="secondary" onClick={() => setViewing(p)}><Eye size={15} aria-hidden /> Ver</Button>
-                <Button size="sm" variant="secondary" onClick={() => setGenerating(p)}><CalendarPlus size={15} aria-hidden /> Gerar treinos</Button>
+                <Button size="sm" variant="secondary" onClick={() => setGenerating(p)}><CalendarPlus size={15} aria-hidden /> {p.generated_at ? 'Reagendar' : 'Agendar nos Treinos'}</Button>
                 <Button size="sm" variant="ghost" aria-label="Excluir plano" onClick={() => setRemoving(p)}><Trash2 size={15} aria-hidden /></Button>
               </div>
             </li>
@@ -101,8 +101,8 @@ export default function PlanPanel({ athleteId, professorId }: { athleteId: strin
             const planId = await savePlan(professorId, athleteId, data, draft.file, generate ? startDate : null);
             if (generate) {
               const n = await generateWorkoutsFromPlan(professorId, athleteId, data, startDate, planId);
-              toast.success(`Plano salvo e ${n} treinos agendados no calendário do atleta.`);
-            } else toast.success('Plano salvo. O atleta já pode vê-lo em “Meu plano”.');
+              toast.success(`Plano salvo e ${n} treinos agendados em “Treinos” do atleta (segunda, terça…).`);
+            } else toast.success('Plano salvo para consulta. Nenhum treino foi agendado.');
             setDraft(null);
             reload();
           }}
@@ -185,13 +185,20 @@ function ImportReview({ draft: initial, onClose, onSave }: { draft: Draft; onClo
         {showRaw && <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap rounded-lg bg-gray-50 p-3 text-xs dark:bg-gray-950">{draft.data.raw.join('\n')}</pre>}
       </div>
       <div className="mt-5 space-y-3 rounded-xl border border-gray-200 p-3 dark:border-gray-800">
-        <label className="flex items-start gap-2 text-sm">
-          <input type="checkbox" className="mt-1" checked={generate} onChange={(e) => setGenerate(e.target.checked)} disabled={count === 0} />
-          <span>
-            <b>Também agendar os treinos no calendário do atleta</b> ({count} treinos reconhecidos: corrida e academia, cada um no dia da semana indicado). O atleta é notificado.
-          </span>
-        </label>
-        {generate && count > 0 && <StartDate value={start} onChange={setStart} />}
+        {count > 0 ? (
+          <>
+            <p className="text-sm">
+              <b>Cada treino vai direto para “Treinos” do atleta</b>, no dia da semana indicado (segunda, terça, quarta…): <b>{count} treinos</b> reconhecidos entre corrida e academia. O atleta é avisado. O plano completo (zonas de ritmo, regras, simulados) fica disponível só como consulta.
+            </p>
+            <StartDate value={start} onChange={setStart} />
+            <label className="flex items-center gap-2 text-xs text-gray-500">
+              <input type="checkbox" checked={!generate} onChange={(e) => setGenerate(!e.target.checked)} />
+              Só guardar o plano para consulta (não agendar treinos agora)
+            </label>
+          </>
+        ) : (
+          <p className="text-sm text-amber-700 dark:text-amber-400">Nenhum treino com dia da semana foi reconhecido; o plano será guardado só para consulta.</p>
+        )}
       </div>
       <div className="mt-5 flex justify-end gap-2">
         <Button variant="secondary" onClick={onClose}>Cancelar</Button>
@@ -208,7 +215,7 @@ function ImportReview({ draft: initial, onClose, onSave }: { draft: Draft; onClo
             }
           }}
         >
-          Salvar plano
+          {generate && count > 0 ? 'Salvar e agendar nos Treinos' : 'Salvar plano'}
         </Button>
       </div>
     </Modal>
@@ -222,7 +229,7 @@ function GenerateDialog({ plan, onClose, onGenerate }: { plan: TrainingPlan; onC
   const [again, setAgain] = useState(false);
   const count = planToWorkouts(plan.data).length;
   return (
-    <Modal open title="Gerar treinos no calendário" onClose={onClose}>
+    <Modal open title="Agendar nos Treinos do atleta" onClose={onClose}>
       <p className="mb-3 text-sm text-gray-600 dark:text-gray-300">
         Serão criados <Badge tone="orange">{count} treinos</Badge> a partir do plano.
       </p>
@@ -249,7 +256,7 @@ function GenerateDialog({ plan, onClose, onGenerate }: { plan: TrainingPlan; onC
             }
           }}
         >
-          Gerar treinos
+          Agendar treinos
         </Button>
       </div>
     </Modal>

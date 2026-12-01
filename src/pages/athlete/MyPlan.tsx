@@ -18,7 +18,7 @@ export default function MyPlan() {
   const plan = plans[Math.min(sel, plans.length - 1)];
   return (
     <div>
-      <PageHeader title="Meu plano de treino" subtitle="O plano completo enviado pelo seu professor." />
+      <PageHeader title="Meu plano de treino" subtitle="Consulta: zonas de ritmo, regras e visão geral. Os treinos de cada dia estão em “Treinos”." />
       {!plan ? (
         <EmptyState title="Nenhum plano ainda" text="Quando o professor importar o seu plano de treino, ele aparece aqui." />
       ) : (

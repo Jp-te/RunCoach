@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import type { Modality, WorkoutFields, WorkoutTemplate } from '../types';
 import { Button } from './ui/Button';
 import { Field } from './ui/Field';
-import { INTENSITIES, WORKOUT_TYPES } from '../utils/constants';
+import { INTENSITIES, SPORTS, WORKOUT_TYPES } from '../utils/constants';
 import {
   computePace, distanceToMeters, formatDuration, formatPace, metersToField, parseDuration, parseIntOrNull, type DistUnit,
 } from '../utils/format';
@@ -28,6 +28,7 @@ export default function WorkoutForm({
 }: Props) {
   const d0 = metersToField(initial?.distance_m ?? null);
   const [name, setName] = useState(initial?.name ?? '');
+  const [sport, setSport] = useState(initial?.sport ?? 'corrida');
   const [modalityId, setModalityId] = useState(initial?.modality_id ?? '');
   const [type, setType] = useState(initial?.workout_type ?? 'corrida_continua');
   const [dist, setDist] = useState(d0.value);
@@ -53,6 +54,7 @@ export default function WorkoutForm({
     if (!t) return;
     const dd = metersToField(t.distance_m);
     setName(t.name);
+    setSport(t.sport ?? 'corrida');
     setModalityId(t.modality_id ?? '');
     setType(t.workout_type);
     setDist(dd.value);
@@ -97,6 +99,7 @@ export default function WorkoutForm({
       dayOffset,
       fields: {
         name: name.trim(),
+        sport,
         modality_id: modalityId || null,
         workout_type: type,
         distance_m: distanceM,
@@ -171,7 +174,14 @@ export default function WorkoutForm({
             <input className="input" inputMode="numeric" value={offset} onChange={(e) => setOffset(e.target.value)} />
           </Field>
         )}
-        <Field label="Modalidade">
+        <Field label="Atividade">
+          <select className="input" value={sport} onChange={(e) => setSport(e.target.value)}>
+            {SPORTS.map((s) => (
+              <option key={s.value} value={s.value}>{s.emoji} {s.label}</option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Modalidade / prova">
           <select className="input" value={modalityId} onChange={(e) => setModalityId(e.target.value)}>
             <option value="">— não especificada —</option>
             {modalities.map((m) => (

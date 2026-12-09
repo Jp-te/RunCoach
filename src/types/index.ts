@@ -54,6 +54,7 @@ export interface GroupMember {
 
 export interface WorkoutFields {
   name: string;
+  sport: string;
   modality_id: string | null;
   workout_type: string;
   distance_m: number | null;
@@ -109,6 +110,10 @@ export interface WorkoutLog {
   rpe: number | null;
   notes: string | null;
   status: LogStatus;
+  sport?: string;
+  source?: 'manual' | 'gps';
+  track?: import('./track').TrackData | null;
+  elevation_gain_m?: number | null;
 }
 
 export interface ResultRow {

@@ -8,7 +8,7 @@ const log = (over: Partial<WorkoutLog>): WorkoutLog => ({
 });
 const wk = (over: Partial<Workout>): Workout => ({
   id: Math.random().toString(), professor_id: 'p', athlete_id: 'a', sheet_id: null, scheduled_date: '2026-01-05',
-  name: 'x', modality_id: null, workout_type: 'corrida_continua', distance_m: 5000, planned_time_s: null,
+  name: 'x', sport: 'corrida', modality_id: null, workout_type: 'corrida_continua', distance_m: 5000, planned_time_s: null,
   planned_pace_s: null, intensity: null, sets: null, reps: null, rest: null, warmup: null, main_part: null,
   cooldown: null, notes: null, ...over,
 });

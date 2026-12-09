@@ -9,7 +9,35 @@ export const WORKOUT_TYPES: { value: string; label: string }[] = [
   { value: 'forca', label: 'Treinamento de força' },
   { value: 'tecnica', label: 'Técnica de corrida' },
   { value: 'mobilidade', label: 'Mobilidade' },
+  { value: 'limiar', label: 'Ritmo de limiar (tempo run)' },
+  { value: 'cross', label: 'Treino cruzado' },
+  { value: 'prova', label: 'Prova / teste' },
 ];
+export interface Sport {
+  value: string;
+  label: string;
+  /** Pode ser gravada por GPS (distância ao ar livre). */
+  gps: boolean;
+  /** Usa distância/ritmo (senão só tempo). */
+  distance: boolean;
+  emoji: string;
+}
+export const SPORTS: Sport[] = [
+  { value: 'corrida', label: 'Corrida', gps: true, distance: true, emoji: '🏃' },
+  { value: 'caminhada', label: 'Caminhada', gps: true, distance: true, emoji: '🚶' },
+  { value: 'trilha', label: 'Trilha / caminhada em trilha', gps: true, distance: true, emoji: '🥾' },
+  { value: 'ciclismo', label: 'Ciclismo', gps: true, distance: true, emoji: '🚴' },
+  { value: 'esteira', label: 'Esteira', gps: false, distance: true, emoji: '🏃‍♂️' },
+  { value: 'natacao', label: 'Natação', gps: false, distance: true, emoji: '🏊' },
+  { value: 'remo', label: 'Remo', gps: false, distance: true, emoji: '🚣' },
+  { value: 'eliptico', label: 'Elíptico / bicicleta ergométrica', gps: false, distance: true, emoji: '🚲' },
+  { value: 'forca', label: 'Musculação / funcional', gps: false, distance: false, emoji: '🏋️' },
+  { value: 'ioga', label: 'Ioga / pilates / mobilidade', gps: false, distance: false, emoji: '🧘' },
+  { value: 'outro', label: 'Outra atividade', gps: false, distance: false, emoji: '⚡' },
+];
+export const sportOf = (v: string | null | undefined): Sport => SPORTS.find((s) => s.value === v) ?? SPORTS[0];
+export const sportLabel = (v: string | null | undefined) => sportOf(v).label;
+
 export const workoutTypeLabel = (v: string) => WORKOUT_TYPES.find((t) => t.value === v)?.label ?? v;
 
 export const INTENSITIES: { value: string; label: string }[] = [

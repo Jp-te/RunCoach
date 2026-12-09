@@ -23,11 +23,14 @@ const TafList = lazy(() => import('./pages/professor/TafList'));
 const TafExamPage = lazy(() => import('./pages/professor/TafExamPage'));
 const ProfessorMessages = lazy(() => import('./pages/professor/Messages'));
 const ProfessorSettings = lazy(() => import('./pages/professor/Settings'));
+const ReadyPlans = lazy(() => import('./pages/professor/ReadyPlans'));
+const Tools = lazy(() => import('./pages/Tools'));
 const ProfessorCalendar = lazy(() => import('./pages/professor/CalendarPage'));
 
 const Today = lazy(() => import('./pages/athlete/Today'));
 const MyWorkouts = lazy(() => import('./pages/athlete/MyWorkouts'));
 const Progress = lazy(() => import('./pages/athlete/Progress'));
+const Recorder = lazy(() => import('./pages/athlete/Recorder'));
 const MyPlan = lazy(() => import('./pages/athlete/MyPlan'));
 const MyTaf = lazy(() => import('./pages/athlete/MyTaf'));
 const AthleteCalendar = lazy(() => import('./pages/athlete/CalendarPage'));
@@ -55,6 +58,8 @@ export default function App() {
             <Route path="atletas/:id" element={<AthleteDetail />} />
             <Route path="planilhas" element={<Sheets />} />
             <Route path="planilhas/:id" element={<SheetEditor />} />
+            <Route path="planos-prontos" element={<ReadyPlans />} />
+            <Route path="ferramentas" element={<Tools />} />
             <Route path="calendario" element={<ProfessorCalendar />} />
             <Route path="treinamentos" element={<Trainings />} />
             <Route path="resultados" element={<Results />} />
@@ -72,6 +77,8 @@ export default function App() {
             <Route path="treinos" element={<MyWorkouts />} />
             <Route path="evolucao" element={<Progress />} />
             <Route path="plano" element={<MyPlan />} />
+            <Route path="gravar" element={<Recorder />} />
+            <Route path="ferramentas" element={<Tools />} />
             <Route path="taf" element={<MyTaf />} />
             <Route path="calendario" element={<AthleteCalendar />} />
             <Route path="mensagens" element={<AthleteMessages />} />

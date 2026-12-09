@@ -8,7 +8,7 @@ import { deleteLog, listLogs, listWorkouts, saveLog } from '../../services/train
 import { listMessages } from '../../services/communication';
 import { useAuth } from '../../contexts/AuthContext';
 import { addDays, formatDateBR, formatDistance, formatDuration, formatPace, startOfWeek, todayISO, weekdayOf } from '../../utils/format';
-import { logStatusLabel } from '../../utils/constants';
+import { logStatusLabel, sportOf } from '../../utils/constants';
 import type { Workout, WorkoutLog } from '../../types';
 import LogForm from '../../components/LogForm';
 import NoAthleteRecord from '../../components/NoAthleteRecord';
@@ -71,7 +71,7 @@ export default function Today() {
         {log ? (
           <div className="mt-3 rounded-xl bg-green-50 p-3 text-sm dark:bg-green-950/40">
             <p className="flex items-center gap-1 font-semibold text-green-700 dark:text-green-300"><CheckCircle2 size={16} /> Seu registro</p>
-            <p>{formatDistance(log.distance_m)} • {formatDuration(log.time_s)} • {formatPace(log.avg_pace_s)}{log.rpe ? ` • esforço ${log.rpe}/10` : ''}</p>
+            <p>{log.sport && log.sport !== 'corrida' ? `${sportOf(log.sport).emoji} ` : ''}{log.source === 'gps' ? '📍 ' : ''}{formatDistance(log.distance_m)} • {formatDuration(log.time_s)} • {formatPace(log.avg_pace_s)}{log.rpe ? ` • esforço ${log.rpe}/10` : ''}</p>
             {log.notes && <p className="text-gray-600 dark:text-gray-300">“{log.notes}”</p>}
             <div className="mt-2 flex gap-2">
               <Button size="sm" variant="secondary" onClick={() => setLogging({ w, log })}><Pencil size={14} /> Editar</Button>

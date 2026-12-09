@@ -249,7 +249,7 @@ function guessType(label: string, text: string): string {
 }
 
 const blank = (): WorkoutFields => ({
-  name: '', modality_id: null, workout_type: 'corrida_continua', distance_m: null, planned_time_s: null,
+  name: '', sport: 'corrida', modality_id: null, workout_type: 'corrida_continua', distance_m: null, planned_time_s: null,
   planned_pace_s: null, intensity: null, sets: null, reps: null, rest: null, warmup: null, main_part: null,
   cooldown: null, notes: null,
 });

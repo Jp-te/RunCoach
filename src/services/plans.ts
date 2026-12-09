@@ -1,6 +1,6 @@
 import { supabase } from '../integrations/supabase/client';
 import type { PlanData, TrainingPlan } from '../types/plan';
-import { planToWorkouts } from '../utils/planParser';
+import { planToWorkouts, type PlannedWorkout } from '../utils/planParser';
 import { assignSheet, createSheet } from './training';
 import { unwrap } from './db';
 
@@ -39,4 +39,20 @@ export async function generateWorkoutsFromPlan(
   const n = await assignSheet(sheetId, [athleteId], startDate);
   if (planId) unwrap(await supabase.from('training_plans').update({ generated_at: new Date().toISOString(), start_date: startDate }).eq('id', planId));
   return n;
+}
+
+/** Cria uma planilha a partir de um plano pronto (gerado) e atribui aos atletas escolhidos. */
+export async function assignReadyPlan(
+  professorId: string, athleteIds: string[], title: string, workouts: PlannedWorkout[], startDate: string
+): Promise<number> {
+  if (!workouts.length) throw new Error('O plano não tem treinos.');
+  const sheetId = await createSheet(professorId, title.slice(0, 200), 'personalizada', 'Plano pronto gerado pelo RunCoach (modelo genérico, ajuste ao atleta).');
+  for (let i = 0; i < workouts.length; i += 100) {
+    unwrap(
+      await supabase.from('sheet_items').insert(
+        workouts.slice(i, i + 100).map((it) => ({ ...it.fields, professor_id: professorId, sheet_id: sheetId, day_offset: it.dayOffset }))
+      )
+    );
+  }
+  return assignSheet(sheetId, athleteIds, startDate);
 }

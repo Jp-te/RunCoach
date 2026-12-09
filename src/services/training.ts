@@ -60,7 +60,8 @@ export const listLogs = (opts: { from?: string; to?: string; athleteId?: string 
     return q.range(f, t);
   });
 
-export type LogInput = Pick<WorkoutLog, 'log_date' | 'distance_m' | 'time_s' | 'avg_pace_s' | 'rpe' | 'notes' | 'status'>;
+export type LogInput = Pick<WorkoutLog, 'log_date' | 'distance_m' | 'time_s' | 'avg_pace_s' | 'rpe' | 'notes' | 'status'> &
+  Partial<Pick<WorkoutLog, 'sport' | 'source' | 'track' | 'elevation_gain_m'>>;
 
 export async function saveLog(professorId: string, athleteId: string, workoutId: string | null, input: LogInput, id?: string) {
   if (id) unwrap(await supabase.from('workout_logs').update(input).eq('id', id));

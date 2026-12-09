@@ -1,6 +1,6 @@
 import type { Modality, WorkoutFields } from '../types';
 import { Badge } from './ui/Misc';
-import { intensityLabel, workoutTypeLabel } from '../utils/constants';
+import { intensityLabel, sportOf, workoutTypeLabel } from '../utils/constants';
 import { formatDistance, formatDuration, formatPace } from '../utils/format';
 
 /** Detalhes de um treino planejado (usado por professor e atleta). */
@@ -24,6 +24,7 @@ export function WorkoutDetails({ w, modalities }: { w: WorkoutFields; modalities
   return (
     <div className="space-y-3 text-sm">
       <div className="flex flex-wrap gap-1.5">
+        {w.sport && w.sport !== 'corrida' && <Badge tone="blue">{sportOf(w.sport).emoji} {sportOf(w.sport).label}</Badge>}
         <Badge tone="orange">{workoutTypeLabel(w.workout_type)}</Badge>
         {mod && <Badge tone="blue">{mod}</Badge>}
         {w.intensity && <Badge tone="gray">Intensidade: {intensityLabel(w.intensity)}</Badge>}

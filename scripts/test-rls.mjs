@@ -56,12 +56,12 @@ await db.exec(`
   alter default privileges in schema public grant all on tables to anon, authenticated;
 `);
 
-for (const f of ['001_schema.sql', '002_functions_triggers.sql', '003_rls.sql', '004_training_plans.sql', '005_acesso_e_push.sql']) {
+for (const f of ['001_schema.sql', '002_functions_triggers.sql', '003_rls.sql', '004_training_plans.sql', '005_acesso_e_push.sql', '006_modalidades_gps.sql']) {
   await db.exec(readFileSync(join(dir, f), 'utf8'));
   console.log('Aplicado', f);
 }
 // idempotência: reaplica tudo
-for (const f of ['001_schema.sql', '002_functions_triggers.sql', '003_rls.sql', '004_training_plans.sql', '005_acesso_e_push.sql']) {
+for (const f of ['001_schema.sql', '002_functions_triggers.sql', '003_rls.sql', '004_training_plans.sql', '005_acesso_e_push.sql', '006_modalidades_gps.sql']) {
   await db.exec(readFileSync(join(dir, f), 'utf8'));
 }
 ok('migrations são idempotentes (rodaram 2x)');
@@ -162,12 +162,12 @@ await as(P1);
 await db.exec(`insert into public.sheets(id,professor_id,name,kind) values ('00000000-0000-0000-0000-0000000000f1','${P1}','Base semanal','semanal')`);
 await db.exec(`insert into public.sheet_items(sheet_id,professor_id,day_offset,name) values
   ('00000000-0000-0000-0000-0000000000f1','${P1}',0,'Seg'), ('00000000-0000-0000-0000-0000000000f1','${P1}',2,'Qua'), ('00000000-0000-0000-0000-0000000000f1','${P1}',5,'Sáb')`);
-const r1 = await db.query(`select public.assign_sheet('00000000-0000-0000-0000-0000000000f1', array['${AT1}','${AT2}']::uuid[], date '2026-12-01') as n`);
+const r1 = await db.query(`select public.assign_sheet('00000000-0000-0000-0000-0000000000f1', array['${AT1}','${AT2}']::uuid[], date '2027-03-01') as n`);
 r1.rows[0].n === 6 ? ok('assign_sheet criou 6 treinos (3 x 2 atletas)') : fail('assign_sheet', JSON.stringify(r1.rows));
 await expectRows('notificações enviadas aos 2 atletas', `select 1 from public.messages where kind='notificacao'`, 2);
 await expectError('assign_sheet recusa atleta de outro professor',
   `select public.assign_sheet('00000000-0000-0000-0000-0000000000f1', array['${AT3}']::uuid[], current_date)`);
-const r2 = await db.query(`select public.copy_week('${AT1}', date '2026-12-01', date '2026-12-08') as n`);
+const r2 = await db.query(`select public.copy_week('${AT1}', date '2027-03-01', date '2027-03-08') as n`);
 r2.rows[0].n === 3 ? ok('copy_week copiou 3 treinos') : fail('copy_week', JSON.stringify(r2.rows));
 await as(P2);
 await expectError('P2 não atribui planilha do P1',
@@ -226,6 +226,21 @@ await expectRows('usuário de login do A1 foi removido', `select 1 from auth.use
 await expectRows('atleta A1 foi removido', `select 1 from public.athletes where id='${AT1}'`, 0);
 await expectRows('assinaturas push do A1 removidas junto', `select 1 from public.push_subscriptions where user_id='${A1}'`, 0);
 await expectRows('conta do professor P1 permanece', `select 1 from auth.users where id='${P1}'`, 1);
+
+console.log('\nModalidades e GPS');
+await as(P1);
+await expectOk('P1 cria treino de ciclismo', `insert into public.workouts(professor_id,athlete_id,scheduled_date,name,sport) values ('${P1}','${AT2}',current_date,'Pedal','ciclismo')`);
+await expectError('esporte inválido é recusado', `insert into public.workouts(professor_id,athlete_id,scheduled_date,name,sport) values ('${P1}','${AT2}',current_date,'X','quadribol')`);
+await expectOk('assign_sheet leva a modalidade', `do $$ declare s uuid; begin
+  insert into public.sheets(professor_id,name,kind) values ('${P1}','Mista','personalizada') returning id into s;
+  insert into public.sheet_items(professor_id,sheet_id,day_offset,name,sport) values ('${P1}',s,0,'Nado','natacao');
+  perform public.assign_sheet(s, array['${AT2}'::uuid], current_date + 30);
+end $$`);
+await expectRows('treino de natação foi criado', `select 1 from public.workouts where name='Nado' and sport='natacao'`, 1);
+await as(A2);
+await expectOk('A2 registra atividade GPS própria', `insert into public.workout_logs(professor_id,athlete_id,log_date,distance_m,time_s,sport,source,track) values ('${P1}','${AT2}',current_date,5000,1800,'corrida','gps','{"pts":[[1,2,0]]}')`);
+await expectError('A2 não registra GPS em nome de outro atleta', `insert into public.workout_logs(professor_id,athlete_id,log_date,sport,source) values ('${P1}','${AT1}',current_date,'corrida','gps')`);
+await expectError('fonte inválida é recusada', `insert into public.workout_logs(professor_id,athlete_id,log_date,source) values ('${P1}','${AT2}',current_date,'hack')`);
 
 await db.exec('reset role');
 console.log(failures === 0 ? '\nTODOS OS TESTES PASSARAM' : `\n${failures} FALHA(S)`);

@@ -78,7 +78,7 @@ export default function Recorder() {
   const sportRef = useRef(sport);
   sportRef.current = sport;
 
-  const onPos = useCallback((pos: GeolocationPosition) => {
+  const onPos = useCallback((pos: { timestamp: number; coords: { latitude: number; longitude: number; accuracy: number; altitude: number | null } }) => {
     const prev = stRef.current;
     const next = addPoint(prev, { lat: pos.coords.latitude, lng: pos.coords.longitude, t: pos.timestamp, alt: pos.coords.altitude, acc: pos.coords.accuracy }, sportRef.current === 'ciclismo' ? BIKE : FOOT);
     stRef.current = next;

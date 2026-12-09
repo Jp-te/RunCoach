@@ -5,3 +5,6 @@ dist
 .env.*.local
 *.log
 .DS_Store
+
+# gerado por scripts/copy-ocr-assets.mjs
+public/ocr/

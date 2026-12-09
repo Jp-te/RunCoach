@@ -1,192 +1,62 @@
-export type Role = 'professor' | 'atleta';
-export type Experience = 'iniciante' | 'intermediario' | 'avancado';
-export type Intensity = 'muito_leve' | 'leve' | 'moderada' | 'forte' | 'maxima';
+// Edge Function "send-push": envia a notificação push quando uma mensagem é criada.
+// Acionada por um Database Webhook (tabela messages, evento INSERT) — veja docs/NOTIFICACOES.md.
+// Secrets necessários (supabase secrets set ...): VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY,
+// VAPID_SUBJECT (mailto:seu@email), WEBHOOK_SECRET. SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY
+// já existem automaticamente dentro da função (a service key NUNCA vai para o app).
+import { createClient } from 'npm:@supabase/supabase-js@2';
+import webpush from 'npm:web-push@3.6.7';
 
-export interface Profile {
-  id: string;
-  email: string;
-  full_name: string;
-  role: Role;
-}
-
-export interface Category {
-  id: string;
-  professor_id: string;
-  name: string;
-}
-
-export interface Modality {
-  id: string;
-  professor_id: string;
-  name: string;
-  distance_m: number | null;
-  kind: string;
-}
-
-export interface Athlete {
-  id: string;
-  professor_id: string;
-  user_id: string | null;
-  full_name: string;
-  email: string;
-  birth_date: string | null;
-  phone: string | null;
-  start_date: string | null;
-  modalities: string[];
-  category_id: string | null;
-  goals: string | null;
-  experience_level: Experience | null;
-  status: 'ativo' | 'inativo';
-  game_enabled?: boolean;
-  is_demo: boolean;
-  created_at: string;
-}
-
-export interface AthleteGroup {
-  id: string;
-  professor_id: string;
-  name: string;
-}
-export interface GroupMember {
-  group_id: string;
-  athlete_id: string;
-}
-
-export interface WorkoutFields {
-  name: string;
-  sport: string;
-  modality_id: string | null;
-  workout_type: string;
-  distance_m: number | null;
-  planned_time_s: number | null;
-  planned_pace_s: number | null;
-  intensity: Intensity | null;
-  sets: number | null;
-  reps: number | null;
-  rest: string | null;
-  warmup: string | null;
-  main_part: string | null;
-  cooldown: string | null;
-  notes: string | null;
-}
-
-export interface Workout extends WorkoutFields {
-  id: string;
-  professor_id: string;
-  athlete_id: string;
-  sheet_id: string | null;
-  scheduled_date: string;
-}
-
-export interface WorkoutTemplate extends WorkoutFields {
-  id: string;
-  professor_id: string;
-}
-
-export type SheetKind = 'diaria' | 'semanal' | 'mensal' | 'personalizada';
-export interface Sheet {
-  id: string;
-  professor_id: string;
-  name: string;
-  kind: SheetKind;
-  description: string | null;
-}
-export interface SheetItem extends WorkoutFields {
-  id: string;
-  sheet_id: string;
-  day_offset: number;
-}
-
-export type LogStatus = 'concluido' | 'parcial' | 'nao_realizado';
-export interface WorkoutLog {
-  id: string;
-  professor_id: string;
-  athlete_id: string;
-  workout_id: string | null;
-  log_date: string;
-  distance_m: number | null;
-  time_s: number | null;
-  avg_pace_s: number | null;
-  rpe: number | null;
-  notes: string | null;
-  status: LogStatus;
-  sport?: string;
-  source?: 'manual' | 'gps';
-  track?: import('./track').TrackData | null;
-  elevation_gain_m?: number | null;
-}
-
-export interface ResultRow {
-  id: string;
-  professor_id: string;
-  athlete_id: string;
-  modality_id: string | null;
-  result_date: string;
-  time_s: number;
-  is_competition: boolean;
-  competition_name: string | null;
-  notes: string | null;
-}
-
-export interface TafExam {
-  id: string;
-  professor_id: string;
-  name: string;
-  institution: string | null;
-  position: string | null;
-  exam_date: string | null;
-  regulation_ref: string | null;
-  notes: string | null;
-}
-export type TafKind = 'tempo' | 'distancia' | 'repeticoes';
-export interface TafTest {
-  id: string;
-  exam_id: string;
-  professor_id: string;
-  name: string;
-  kind: TafKind;
-  better: 'menor' | 'maior';
-  min_value: number | null;
-  edital_ref: string | null;
-  notes: string | null;
-}
-export interface TafGoal {
-  id: string;
-  test_id: string;
-  athlete_id: string;
-  goal_value: number;
-}
-export interface TafResult {
-  id: string;
-  test_id: string;
-  athlete_id: string;
-  result_date: string;
-  value: number;
-  notes: string | null;
-}
-
-export type EventKind = 'competicao' | 'avaliacao' | 'taf' | 'evento';
-export interface CalendarEvent {
-  id: string;
-  professor_id: string;
-  athlete_id: string | null;
-  title: string;
-  kind: EventKind;
-  event_date: string;
-  event_time: string | null;
-  location: string | null;
-  notes: string | null;
-}
-
-export type MessageKind = 'orientacao' | 'aviso' | 'comentario' | 'notificacao';
-export interface Message {
+interface MessageRecord {
   id: string;
   professor_id: string;
   athlete_id: string;
   sender_id: string;
-  kind: MessageKind;
+  kind: string;
   body: string;
-  workout_id: string | null;
-  read_at: string | null;
-  created_at: string;
 }
+
+const env = (k: string) => Deno.env.get(k) ?? '';
+
+Deno.serve(async (req) => {
+  if (req.method !== 'POST') return new Response('Método não permitido', { status: 405 });
+  if (!env('WEBHOOK_SECRET') || req.headers.get('x-webhook-secret') !== env('WEBHOOK_SECRET'))
+    return new Response('Não autorizado', { status: 401 });
+
+  const payload = await req.json().catch(() => null);
+  const rec = payload?.record as MessageRecord | undefined;
+  if (payload?.type !== 'INSERT' || !rec?.athlete_id) return new Response('ignorado', { status: 200 });
+
+  const admin = createClient(env('SUPABASE_URL'), env('SUPABASE_SERVICE_ROLE_KEY'), { auth: { persistSession: false } });
+
+  // Quem recebe: se o professor escreveu -> o atleta; se o atleta escreveu -> o professor.
+  let recipient: string | null = rec.professor_id;
+  let title = 'Nova mensagem do atleta';
+  let url = './#/professor/mensagens';
+  if (rec.sender_id === rec.professor_id) {
+    const { data: athlete } = await admin.from('athletes').select('user_id, status').eq('id', rec.athlete_id).maybeSingle();
+    if (!athlete?.user_id || athlete.status !== 'ativo') return new Response('sem destinatário', { status: 200 });
+    recipient = athlete.user_id;
+    title = rec.kind === 'notificacao' ? 'Novo treino' : rec.kind === 'aviso' ? 'Aviso do professor' : 'Mensagem do professor';
+    url = './#/atleta/mensagens';
+  }
+
+  const { data: subs } = await admin.from('push_subscriptions').select('id, endpoint, p256dh, auth').eq('user_id', recipient);
+  if (!subs?.length) return new Response('sem aparelhos', { status: 200 });
+
+  webpush.setVapidDetails(env('VAPID_SUBJECT'), env('VAPID_PUBLIC_KEY'), env('VAPID_PRIVATE_KEY'));
+  const message = JSON.stringify({ title, body: rec.body.slice(0, 140), url, tag: `msg-${rec.athlete_id}` });
+
+  let sent = 0;
+  await Promise.all(
+    subs.map(async (s) => {
+      try {
+        await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, message, { TTL: 86400 });
+        sent++;
+      } catch (e) {
+        const code = (e as { statusCode?: number }).statusCode;
+        if (code === 404 || code === 410) await admin.from('push_subscriptions').delete().eq('id', s.id); // aparelho removido
+      }
+    })
+  );
+  return new Response(JSON.stringify({ sent }), { status: 200, headers: { 'content-type': 'application/json' } });
+});

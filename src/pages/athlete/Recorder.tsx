@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { MapPin, Pause, Play, Square, Volume2, VolumeX } from 'lucide-react';
+import { CheckCircle2, MapPin, Pause, Play, Satellite, Trophy } from 'lucide-react';
 import { useToast } from '../../contexts/ToastContext';
 import { useAsync } from '../../hooks/useAsync';
 import { listWorkouts, saveLog } from '../../services/training';
 import { errorMessage } from '../../services/db';
-import { SPORTS, RPE_LABELS, workoutTypeLabel } from '../../utils/constants';
+import { SPORTS, workoutTypeLabel } from '../../utils/constants';
 import { BIKE, FOOT, addPoint, avgPaceS, breakSegment, currentPaceS, initTrack, routeToSvg, toTrackData, type TrackState } from '../../utils/geo';
 import { addDays, formatDistance, formatDuration, formatPace, todayISO } from '../../utils/format';
 import { Button } from '../../components/ui/Button';
 import { Field } from '../../components/ui/Field';
-import { Badge, ErrorBox, PageHeader, Section, Spinner } from '../../components/ui/Misc';
+import { ErrorBox, Spinner } from '../../components/ui/Misc';
 import NoAthleteRecord from '../../components/NoAthleteRecord';
 import { useMe } from './useMe';
 
@@ -62,6 +62,45 @@ export default function Recorder() {
   const [recover, setRecover] = useState<Saved | null>(() => readSaved(athlete?.id));
   const lastSave = useRef(0);
   const lastSaveM = useRef(0);
+  const [count, setCount] = useState<number | null>(null);
+  const [gps, setGps] = useState<{ state: 'idle' | 'checking' | 'ok' | 'weak' | 'error'; acc?: number; msg?: string }>({ state: 'idle' });
+  const [hold, setHold] = useState(0);
+  const holdTimer = useRef<ReturnType<typeof setInterval> | null>(null);
+  const startFn = useRef<() => void>(() => undefined);
+  const finishFn = useRef<() => void>(() => undefined);
+
+  useEffect(() => {
+    if (count === null) return;
+    if (count === 0) { setCount(null); startFn.current(); return; }
+    const id = setTimeout(() => setCount((c) => (c == null ? null : c - 1)), 900);
+    return () => clearTimeout(id);
+  }, [count]);
+
+  function checkGps() {
+    if (!('geolocation' in navigator)) { setGps({ state: 'error', msg: 'Este aparelho não tem GPS.' }); return; }
+    setGps({ state: 'checking' });
+    navigator.geolocation.getCurrentPosition(
+      (pos) => setGps({ state: pos.coords.accuracy <= 25 ? 'ok' : 'weak', acc: Math.round(pos.coords.accuracy) }),
+      (e) => setGps({ state: 'error', msg: e.code === e.PERMISSION_DENIED ? 'Permissão negada. Libere a localização no navegador.' : 'Não consegui achar sinal. Vá para um local aberto.' }),
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+    );
+  }
+  function holdStart() {
+    if (holdTimer.current) return;
+    setHold(0);
+    holdTimer.current = setInterval(() => {
+      setHold((h) => {
+        const n = h + 50 / 1300;
+        if (n >= 1) { if (holdTimer.current) clearInterval(holdTimer.current); holdTimer.current = null; setTimeout(() => finishFn.current(), 0); return 0; }
+        return n;
+      });
+    }, 50);
+  }
+  function holdEnd() {
+    if (holdTimer.current) clearInterval(holdTimer.current);
+    holdTimer.current = null;
+    setHold(0);
+  }
 
   const stRef = useRef<TrackState>(track);
   const watchRef = useRef<number | null>(null);
@@ -202,6 +241,9 @@ export default function Recorder() {
   }
   function discard() { clearSaved(); stopWatch(); unlock(); stRef.current = initTrack(); setTrack(stRef.current); setPhase('idle'); }
 
+  startFn.current = start;
+  finishFn.current = finish;
+
   async function save() {
     if (!athlete) return;
     setBusy(true);
@@ -234,106 +276,217 @@ export default function Recorder() {
   const td = phase === 'done' ? toTrackData(stRef.current) : null;
   const tooShort = stRef.current.distance_m < 100;
 
+  const target = planned.find((w) => w.id === workoutId)?.distance_m ?? null;
+  const kmFrac = (dist % 1000) / 1000;
+  const progress = target ? Math.min(1, dist / target) : kmFrac;
+  const R = 112, C = 2 * Math.PI * R;
+  const liveRoute = (() => {
+    const pts = track.pts;
+    if (pts.length < 2) return '';
+    const step = Math.max(1, Math.ceil(pts.length / 300));
+    return routeToSvg(pts.filter((_, i) => i % step === 0 || i === pts.length - 1).map((p) => [p.lat, p.lng]), 300, 140, 14);
+  })();
+  const liveEnd = liveRoute ? liveRoute.split(' ').pop()!.split(',') : null;
+  const bestKm = track.splits.length ? Math.min(...track.splits.map((x) => x.pace_s)) : 0;
+  const gpsDot = gpsMsg.includes('fraco') || gpsMsg.includes('Sem sinal') || gpsMsg.includes('Procurando') ? 'bg-amber-400' : 'bg-green-400';
+
   return (
     <div className="space-y-5">
-      <PageHeader title="Gravar atividade" subtitle="Acompanhe distância, ritmo e parciais por GPS enquanto treina." />
-
-      {phase === 'idle' && recover && (
-        <div className="card space-y-3 border-amber-300 bg-amber-50 dark:bg-amber-950">
-          <p className="font-semibold">Há uma gravação interrompida ({(recover.state.distance_m / 1000).toFixed(2)} km).</p>
-          <p className="text-sm">A página foi fechada ou recarregada no meio da atividade. O tempo em que ficou fechada não é contado, e o trecho sem sinal não soma distância.</p>
-          <div className="flex gap-2"><Button onClick={recoverNow}>Recuperar e continuar</Button><Button variant="secondary" onClick={() => { clearSaved(); setRecover(null); }}>Descartar</Button></div>
+      {count !== null && (
+        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-gradient-to-br from-brand-500 to-brand-700 text-white" role="status" aria-live="assertive">
+          <p className="text-lg font-semibold text-white/80">Prepare-se</p>
+          <p key={count} className="animate-pulse text-[9rem] font-black leading-none">{count === 0 ? 'VAI!' : count}</p>
+          <button className="mt-8 rounded-full bg-white/20 px-5 py-2 text-sm font-semibold" onClick={() => setCount(null)}>Cancelar</button>
         </div>
       )}
+
       {phase === 'idle' && (
-        <div className="card space-y-4">
-          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Atividade">
-            {GPS_SPORTS.map((s) => (
-              <button key={s.value} type="button" role="radio" aria-checked={sport === s.value} onClick={() => setSport(s.value)}
-                className={`rounded-full border px-3 py-1.5 text-sm ${sport === s.value ? 'border-brand-500 bg-brand-50 font-semibold text-brand-700 dark:bg-brand-900/30 dark:text-brand-300' : 'border-gray-300 dark:border-gray-700'}`}>
-                {s.emoji} {s.label}
+        <>
+          <div>
+            <h1 className="text-2xl font-extrabold tracking-tight">Vamos treinar? 🏃</h1>
+            <p className="text-sm text-gray-500 dark:text-gray-400">Escolha a atividade, confira o GPS e toque em iniciar.</p>
+          </div>
+
+          {recover && (
+            <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 dark:border-amber-800 dark:bg-amber-950">
+              <p className="font-bold">Há uma gravação interrompida ({(recover.state.distance_m / 1000).toFixed(2)} km)</p>
+              <p className="mt-1 text-sm">A página foi fechada no meio. O tempo fechada não conta e o trecho sem sinal não soma distância.</p>
+              <div className="mt-3 flex gap-2"><Button onClick={recoverNow}>Recuperar e continuar</Button><Button variant="secondary" onClick={() => { clearSaved(); setRecover(null); }}>Descartar</Button></div>
+            </div>
+          )}
+
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4" role="radiogroup" aria-label="Atividade">
+            {GPS_SPORTS.map((x) => (
+              <button key={x.value} type="button" role="radio" aria-checked={sport === x.value} onClick={() => setSport(x.value)}
+                className={`flex min-h-[96px] flex-col items-center justify-center gap-1 rounded-2xl border-2 p-3 text-center transition active:scale-95 ${sport === x.value ? 'scale-[1.02] border-brand-500 bg-brand-50 text-brand-700 shadow-md dark:bg-brand-900/30 dark:text-brand-300' : 'border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900'}`}>
+                <span className="text-3xl" aria-hidden>{x.emoji}</span>
+                <span className="text-sm font-bold">{x.label.split(' / ')[0]}</span>
               </button>
             ))}
           </div>
+
+          <div className="card flex items-center justify-between gap-3 p-4">
+            <div className="flex items-center gap-3">
+              <span className={`flex h-10 w-10 items-center justify-center rounded-full ${gps.state === 'ok' ? 'bg-green-100 text-green-600' : gps.state === 'weak' ? 'bg-amber-100 text-amber-600' : gps.state === 'error' ? 'bg-red-100 text-red-600' : 'bg-gray-100 text-gray-500 dark:bg-gray-800'}`}>
+                <Satellite size={20} className={gps.state === 'checking' ? 'animate-pulse' : ''} />
+              </span>
+              <div>
+                <p className="font-bold">{gps.state === 'ok' ? 'GPS pronto' : gps.state === 'weak' ? 'Sinal fraco' : gps.state === 'checking' ? 'Procurando sinal...' : gps.state === 'error' ? 'GPS indisponível' : 'Sinal de GPS'}</p>
+                <p className="text-xs text-gray-500">{gps.state === 'ok' || gps.state === 'weak' ? `Precisão de ±${gps.acc} m${gps.state === 'weak' ? ' — vá para um local aberto' : ''}` : gps.msg ?? 'Confira antes de sair para correr.'}</p>
+              </div>
+            </div>
+            <Button size="sm" variant="secondary" onClick={checkGps} disabled={gps.state === 'checking'}>{gps.state === 'idle' ? 'Verificar' : 'Testar de novo'}</Button>
+          </div>
+
           {planned.length > 0 && (
-            <Field label="Vincular a um treino planejado (opcional)">
-              <select className="input" value={workoutId} onChange={(e) => setWorkoutId(e.target.value)}>
-                <option value="">— atividade livre —</option>
-                {planned.map((w) => <option key={w.id} value={w.id}>{w.scheduled_date.split('-').reverse().slice(0, 2).join('/')} · {w.name} ({workoutTypeLabel(w.workout_type)})</option>)}
-              </select>
-            </Field>
+            <div>
+              <p className="mb-2 text-sm font-bold">Qual treino você vai fazer?</p>
+              <div className="flex gap-2 overflow-x-auto pb-1">
+                <button onClick={() => setWorkoutId('')} className={`shrink-0 rounded-2xl border-2 px-4 py-2.5 text-sm font-bold ${workoutId === '' ? 'border-brand-500 bg-brand-50 text-brand-700 dark:bg-brand-900/30' : 'border-gray-200 dark:border-gray-800'}`}>Livre</button>
+                {planned.map((w) => (
+                  <button key={w.id} onClick={() => setWorkoutId(w.id)} className={`shrink-0 rounded-2xl border-2 px-4 py-2.5 text-left text-sm ${workoutId === w.id ? 'border-brand-500 bg-brand-50 text-brand-700 dark:bg-brand-900/30' : 'border-gray-200 dark:border-gray-800'}`}>
+                    <span className="block font-bold">{w.name}</span>
+                    <span className="block text-xs text-gray-500">{w.distance_m ? formatDistance(w.distance_m) : workoutTypeLabel(w.workout_type)}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
           )}
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={voice} onChange={(e) => setVoice(e.target.checked)} /> {voice ? <Volume2 size={16} /> : <VolumeX size={16} />} Treinador por voz (avisos a cada km)
+
+          <label className="card flex cursor-pointer items-center justify-between gap-3 p-4">
+            <span><span className="block font-bold">Treinador por voz</span><span className="text-xs text-gray-500">Avisa o tempo e o ritmo a cada km</span></span>
+            <span className={`relative h-7 w-12 shrink-0 rounded-full transition ${voice ? 'bg-brand-500' : 'bg-gray-300 dark:bg-gray-700'}`}>
+              <input type="checkbox" className="peer sr-only" checked={voice} onChange={(e) => setVoice(e.target.checked)} aria-label="Treinador por voz" />
+              <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-all ${voice ? 'left-[22px]' : 'left-0.5'}`} />
+            </span>
           </label>
-          <Button onClick={start}><Play size={16} /> Iniciar {sp.emoji}</Button>
-          <p className="text-xs text-gray-500">
-            Mantenha a tela ligada e esta página aberta: navegadores pausam o GPS em segundo plano. Se a página fechar, a gravação é salva neste aparelho e você pode recuperá-la. Para atividades sem GPS (esteira, natação, força, ioga), registre manualmente em “Hoje”.
-          </p>
-        </div>
+
+          <p className="px-2 text-center text-xs text-gray-500">Mantenha a tela ligada e esta página aberta: o navegador pausa o GPS em segundo plano. Se a página fechar, a gravação fica salva e dá para recuperar.</p>
+          <div className="sticky bottom-24 z-20 lg:bottom-4">
+            <button onClick={() => setCount(3)} aria-label={`Iniciar ${sp.label}`} className="flex h-16 w-full items-center justify-center gap-3 rounded-2xl bg-gradient-to-r from-brand-500 to-brand-600 text-xl font-black tracking-wide text-white shadow-xl ring-4 ring-gray-50 transition active:scale-[0.98] dark:ring-gray-950">
+              <Play size={26} fill="currentColor" /> INICIAR {sp.label.split(' / ')[0].toUpperCase()}
+            </button>
+          </div>
+        </>
       )}
 
       {(phase === 'recording' || phase === 'paused') && (
-        <div className="card space-y-4 text-center">
-          <div className="flex justify-center gap-2"><Badge tone={phase === 'recording' ? 'green' : 'orange'}>{phase === 'recording' ? 'Gravando' : 'Pausado'}</Badge><Badge tone="gray">{sp.emoji} {sp.label}</Badge></div>
-          <p className="text-6xl font-bold tabular-nums" aria-label="Distância">{(dist / 1000).toFixed(2)} <span className="text-2xl font-medium text-gray-500">km</span></p>
-          <dl className="grid grid-cols-3 gap-2 text-sm">
-            <div><dt className="text-xs text-gray-500">Tempo</dt><dd className="text-xl font-semibold tabular-nums">{formatDuration(Math.round(elapsed))}</dd></div>
-            <div><dt className="text-xs text-gray-500">Ritmo atual</dt><dd className="text-xl font-semibold tabular-nums">{cur ? formatPace(cur) : '—'}</dd></div>
-            <div><dt className="text-xs text-gray-500">Ritmo médio</dt><dd className="text-xl font-semibold tabular-nums">{avg ? formatPace(avg) : '—'}</dd></div>
-          </dl>
-          {gpsMsg && <p role="status" className="flex items-center justify-center gap-1 text-sm text-amber-700 dark:text-amber-400"><MapPin size={14} /> {gpsMsg}</p>}
-          <div className="flex justify-center gap-3">
-            {phase === 'recording' ? <Button variant="secondary" onClick={pause}><Pause size={16} /> Pausar</Button> : <Button onClick={resume}><Play size={16} /> Continuar</Button>}
-            <Button variant="danger" onClick={finish}><Square size={16} /> Finalizar</Button>
+        <div className="fixed inset-0 z-[45] overflow-y-auto bg-gradient-to-b from-gray-950 to-gray-900 text-white"><div className="mx-auto max-w-md space-y-5 px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-[calc(1.25rem+env(safe-area-inset-top))]">
+          <div className="flex items-center justify-between">
+            <span className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wide ${phase === 'recording' ? 'bg-red-500/20 text-red-300' : 'bg-amber-500/20 text-amber-300'}`}>
+              <span className={`h-2 w-2 rounded-full ${phase === 'recording' ? 'animate-pulse bg-red-500' : 'bg-amber-400'}`} />{phase === 'recording' ? 'Gravando' : 'Pausado'}
+            </span>
+            <span className="flex items-center gap-2 text-sm font-semibold text-white/70"><span className={`h-2.5 w-2.5 rounded-full ${gpsDot}`} aria-hidden /> GPS · {sp.emoji} {sp.label.split(' / ')[0]}</span>
           </div>
-          {track.splits.length > 0 && (
-            <ul className="mx-auto max-w-xs text-sm">
-              {track.splits.slice(-3).map((s) => <li key={s.km} className="flex justify-between border-t border-gray-100 py-1 dark:border-gray-800"><span>Km {s.km}</span><b>{formatPace(s.pace_s)}</b></li>)}
-            </ul>
+
+          <div className="relative mx-auto flex h-[280px] w-[280px] items-center justify-center">
+            <svg viewBox="0 0 260 260" className="absolute inset-0 -rotate-90" aria-hidden>
+              <circle cx="130" cy="130" r={R} fill="none" stroke="rgba(255,255,255,.1)" strokeWidth="14" />
+              <circle cx="130" cy="130" r={R} fill="none" stroke="#fb923c" strokeWidth="14" strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C * (1 - progress)} style={{ transition: 'stroke-dashoffset .8s ease' }} />
+            </svg>
+            <div className="text-center">
+              <p className="text-7xl font-black tabular-nums leading-none" aria-label="Distância em quilômetros">{(dist / 1000).toFixed(2)}</p>
+              <p className="mt-1 text-lg font-semibold text-white/60">quilômetros</p>
+              <p className="mt-1 text-xs font-semibold text-brand-300">{target ? `${Math.round(progress * 100)}% de ${formatDistance(target)}` : `Km ${track.splits.length + 1} em andamento`}</p>
+            </div>
+          </div>
+
+          <dl className="grid grid-cols-3 gap-2 text-center">
+            {[['Tempo', formatDuration(Math.round(elapsed))], ['Ritmo atual', cur ? formatPace(cur) : '—'], ['Ritmo médio', avg ? formatPace(avg) : '—']].map(([k, v]) => (
+              <div key={k} className="rounded-2xl bg-white/5 py-3"><dt className="text-[11px] font-semibold uppercase tracking-wide text-white/50">{k}</dt><dd className="mt-0.5 text-xl font-extrabold tabular-nums">{v}</dd></div>
+            ))}
+          </dl>
+
+          {liveRoute && liveEnd && (
+            <svg viewBox="0 0 300 140" className="w-full rounded-2xl bg-white/5" role="img" aria-label="Seu trajeto até agora">
+              <polyline points={liveRoute} fill="none" stroke="#fb923c" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
+              <circle cx={liveEnd[0]} cy={liveEnd[1]} r="9" fill="#fb923c" opacity=".35"><animate attributeName="r" values="6;14;6" dur="1.6s" repeatCount="indefinite" /></circle>
+              <circle cx={liveEnd[0]} cy={liveEnd[1]} r="5" fill="#fff" />
+            </svg>
           )}
-        </div>
+
+          {gpsMsg && <p role="status" className="flex items-center justify-center gap-1 rounded-xl bg-amber-500/15 py-2 text-sm font-semibold text-amber-200"><MapPin size={14} /> {gpsMsg}</p>}
+
+          {track.splits.length > 0 && (
+            <div className="flex gap-2 overflow-x-auto pb-1" aria-label="Parciais por quilômetro">
+              {track.splits.map((x) => (
+                <div key={x.km} className={`shrink-0 rounded-xl px-3 py-2 text-center ${x.pace_s === bestKm ? 'bg-green-500/20 text-green-200' : 'bg-white/5'}`}>
+                  <p className="text-[11px] font-semibold text-white/50">KM {x.km}</p>
+                  <p className="font-extrabold tabular-nums">{formatPace(x.pace_s)}</p>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div className="flex items-center justify-center gap-8 pt-2">
+            {phase === 'recording' ? (
+              <button onClick={pause} aria-label="Pausar" className="flex h-20 w-20 items-center justify-center rounded-full bg-white text-gray-900 shadow-xl transition active:scale-90"><Pause size={34} fill="currentColor" /></button>
+            ) : (
+              <button onClick={resume} aria-label="Continuar" className="flex h-20 w-20 items-center justify-center rounded-full bg-brand-500 text-white shadow-xl transition active:scale-90"><Play size={34} fill="currentColor" /></button>
+            )}
+            <div className="flex flex-col items-center gap-1">
+              <button onPointerDown={holdStart} onPointerUp={holdEnd} onPointerLeave={holdEnd} onPointerCancel={holdEnd} onKeyDown={(e) => { if (e.key === 'Enter') finish(); }} aria-label="Segure para finalizar" className="relative flex h-20 w-20 touch-none select-none items-center justify-center rounded-full bg-red-600 text-white shadow-xl">
+                <svg viewBox="0 0 80 80" className="absolute inset-0 -rotate-90" aria-hidden><circle cx="40" cy="40" r="36" fill="none" stroke="rgba(255,255,255,.9)" strokeWidth="5" strokeDasharray={2 * Math.PI * 36} strokeDashoffset={2 * Math.PI * 36 * (1 - hold)} strokeLinecap="round" /></svg>
+                <span className="h-6 w-6 rounded-md bg-white" />
+              </button>
+              <span className="text-[11px] font-semibold text-white/60">Segure p/ finalizar</span>
+            </div>
+          </div>
+        </div></div>
       )}
 
       {phase === 'done' && td && (
-        <Section title="Resumo da atividade">
-          <div className="space-y-4">
-            <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
-              <div><dt className="text-xs text-gray-500">Distância</dt><dd className="text-lg font-semibold">{formatDistance(Math.round(stRef.current.distance_m))}</dd></div>
-              <div><dt className="text-xs text-gray-500">Tempo em movimento</dt><dd className="text-lg font-semibold">{formatDuration(Math.round(stRef.current.moving_s))}</dd></div>
-              <div><dt className="text-xs text-gray-500">Ritmo médio</dt><dd className="text-lg font-semibold">{avg ? formatPace(avg) : '—'}</dd></div>
-              <div><dt className="text-xs text-gray-500">Ganho de altitude</dt><dd className="text-lg font-semibold">{Math.round(stRef.current.gain_m)} m</dd></div>
+        <>
+          <div className="rounded-3xl bg-gradient-to-br from-green-600 to-emerald-700 p-5 text-white shadow-lg">
+            <p className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-white/80"><Trophy size={18} /> Treino concluído</p>
+            <p className="mt-1 text-5xl font-black tabular-nums">{(stRef.current.distance_m / 1000).toFixed(2)} <span className="text-2xl font-semibold text-white/80">km</span></p>
+            <dl className="mt-4 grid grid-cols-3 gap-2 text-center">
+              {[['Tempo', formatDuration(Math.round(stRef.current.moving_s))], ['Ritmo médio', avg ? formatPace(avg) : '—'], ['Subida', `${Math.round(stRef.current.gain_m)} m`]].map(([k, v]) => (
+                <div key={k} className="rounded-2xl bg-white/15 py-2.5"><dt className="text-[11px] font-semibold uppercase text-white/70">{k}</dt><dd className="text-lg font-extrabold tabular-nums">{v}</dd></div>
+              ))}
             </dl>
-            {td.pts.length > 1 && (
-              <svg viewBox="0 0 300 200" className="mx-auto w-full max-w-md rounded-lg bg-gray-50 dark:bg-gray-900" role="img" aria-label="Trajeto da atividade">
-                <polyline points={routeToSvg(td.pts)} fill="none" stroke="#f97316" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />
-              </svg>
-            )}
-            {td.splits.length > 0 && (
-              <table className="w-full max-w-xs text-sm"><thead><tr className="text-left text-gray-500"><th>Km</th><th>Tempo</th><th>Ritmo</th></tr></thead>
-                <tbody>{td.splits.map((s) => <tr key={s.km} className="border-t border-gray-100 dark:border-gray-800"><td>{s.km}</td><td>{formatDuration(s.time_s)}</td><td>{formatPace(s.pace_s)}</td></tr>)}</tbody></table>
-            )}
-            {tooShort && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-950 dark:text-amber-300">Menos de 100 m registrados — provavelmente o GPS não pegou sinal. Você pode descartar ou salvar mesmo assim.</p>}
-            {!saved && (
-              <>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label="Como foi o esforço? (1–10)">
-                    <select className="input" value={rpe} onChange={(e) => setRpe(e.target.value)}>
-                      <option value="">—</option>
-                      {Object.entries(RPE_LABELS).map(([k, v]) => <option key={k} value={k}>{k} · {v}</option>)}
-                    </select>
-                  </Field>
-                  <Field label="Observações"><input className="input" value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <Button loading={busy} onClick={save}>Salvar atividade</Button>
-                  <Button variant="secondary" onClick={discard}>Descartar</Button>
-                </div>
-              </>
-            )}
-            {saved && <Button onClick={() => { discard(); }}>Nova atividade</Button>}
           </div>
-        </Section>
+
+          {td.pts.length > 1 && (
+            <svg viewBox="0 0 300 200" className="mx-auto w-full max-w-md rounded-2xl bg-gray-100 dark:bg-gray-900" role="img" aria-label="Trajeto da atividade">
+              <polyline points={routeToSvg(td.pts)} fill="none" stroke="#f97316" strokeWidth="3.5" strokeLinejoin="round" strokeLinecap="round" />
+            </svg>
+          )}
+          {td.splits.length > 0 && (
+            <div className="card divide-y divide-gray-100 p-2 dark:divide-gray-800">
+              {td.splits.map((x) => (
+                <div key={x.km} className="flex items-center justify-between px-2 py-2 text-sm"><span className="font-semibold">Km {x.km}</span><span>{formatDuration(x.time_s)}</span><b className="tabular-nums">{formatPace(x.pace_s)}</b></div>
+              ))}
+            </div>
+          )}
+          {tooShort && <p className="rounded-2xl bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-950 dark:text-amber-300">Menos de 100 m registrados — provavelmente o GPS não pegou sinal. Você pode descartar ou salvar mesmo assim.</p>}
+
+          {!saved ? (
+            <div className="card space-y-4 p-4">
+              <div>
+                <p className="mb-2 text-sm font-bold">Como foi o esforço?</p>
+                <div className="grid grid-cols-5 gap-2" role="radiogroup" aria-label="Esforço">
+                  {[['😌', 'Leve', '3'], ['🙂', 'Ok', '5'], ['😅', 'Forte', '7'], ['🥵', 'Muito', '9'], ['💀', 'Máx', '10']].map(([e, l, v]) => (
+                    <button key={v} type="button" role="radio" aria-checked={rpe === v} onClick={() => setRpe(rpe === v ? '' : v)}
+                      className={`flex flex-col items-center rounded-2xl border-2 py-2 text-xs font-bold transition active:scale-95 ${rpe === v ? 'border-brand-500 bg-brand-50 dark:bg-brand-900/30' : 'border-gray-200 dark:border-gray-800'}`}>
+                      <span className="text-2xl">{e}</span>{l}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <Field label="Observações (opcional)"><input className="input" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Como se sentiu, clima, percurso..." /></Field>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <Button className="flex-1" loading={busy} onClick={save}><CheckCircle2 size={18} /> Salvar atividade</Button>
+                <Button variant="secondary" onClick={discard}>Descartar</Button>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-3 text-center">
+              <p className="font-bold text-green-700 dark:text-green-400">Atividade salva! Seu professor já pode ver. 🎉</p>
+              <Button className="w-full" onClick={discard}>Gravar outra atividade</Button>
+            </div>
+          )}
+        </>
       )}
     </div>
   );

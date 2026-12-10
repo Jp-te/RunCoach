@@ -4,7 +4,7 @@ import { AppShell, type NavItem } from './AppShell';
 export const athleteNav: NavItem[] = [
   { to: '/atleta', label: 'Hoje', icon: <Home size={20} />, end: true },
   { to: '/atleta/treinos', label: 'Treinos', icon: <ListChecks size={20} /> },
-  { to: '/atleta/gravar', label: 'Gravar atividade', icon: <Radio size={20} /> },
+  { to: '/atleta/gravar', label: 'Gravar atividade', short: 'Gravar', icon: <Radio size={26} /> },
   { to: '/atleta/plano', label: 'Meu plano', icon: <FileText size={20} /> },
   { to: '/atleta/evolucao', label: 'Evolução', icon: <LineChart size={20} /> },
   { to: '/atleta/ferramentas', label: 'Ferramentas', icon: <Calculator size={20} /> },
@@ -15,5 +15,5 @@ export const athleteNav: NavItem[] = [
 ];
 
 export default function AthleteLayout() {
-  return <AppShell items={athleteNav} roleLabel="Atleta" mobileTabs={['/atleta', '/atleta/treinos', '/atleta/evolucao', '/atleta/mensagens']} />;
+  return <AppShell items={athleteNav} roleLabel="Atleta" mobileTabs={['/atleta', '/atleta/treinos', '/atleta/evolucao']} centerTab="/atleta/gravar" />;
 }

@@ -4,7 +4,7 @@ import {
 import { AppShell, type NavItem } from './AppShell';
 
 export const professorNav: NavItem[] = [
-  { to: '/professor', label: 'Dashboard', icon: <LayoutDashboard size={18} />, end: true },
+  { to: '/professor', label: 'Dashboard', short: 'Início', icon: <LayoutDashboard size={18} />, end: true },
   { to: '/professor/atletas', label: 'Atletas', icon: <Users size={18} /> },
   { to: '/professor/planilhas', label: 'Planilhas', icon: <ClipboardList size={18} /> },
   { to: '/professor/planos-prontos', label: 'Planos prontos', icon: <Sparkles size={18} /> },
@@ -19,5 +19,5 @@ export const professorNav: NavItem[] = [
 ];
 
 export default function ProfessorLayout() {
-  return <AppShell items={professorNav} roleLabel="Professor" />;
+  return <AppShell items={professorNav} roleLabel="Professor" mobileTabs={['/professor', '/professor/atletas', '/professor/planilhas', '/professor/mensagens']} />;
 }

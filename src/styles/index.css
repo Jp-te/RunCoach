@@ -47,6 +47,13 @@
   .label {
     @apply mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300;
   }
+  /* Celular: alvos de toque maiores e campos de 16px (evita o zoom automático do iPhone) */
+  @media (max-width: 1023px) {
+    .btn { @apply min-h-[46px] text-[15px]; }
+    .btn-sm { @apply min-h-[38px] text-[13px]; }
+    .input { @apply min-h-[46px] text-base; }
+    select.input { @apply pr-8; }
+  }
   .th {
     @apply px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400;
   }

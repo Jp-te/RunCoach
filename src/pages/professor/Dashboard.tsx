@@ -71,7 +71,7 @@ export default function Dashboard() {
     <div>
       <PageHeader title="Dashboard" subtitle="Visão geral da assessoria." actions={<Link to="/professor/atletas"><Button><Users size={16} /> Atletas</Button></Link>} />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
         <StatCard label="Atletas cadastrados" value={athletes.length} icon={<Users size={22} />} />
         <StatCard label="Atletas ativos" value={active.length} icon={<UserCheck size={22} />} tone="green" />
         <StatCard label="Treinos programados" value={upcoming.length} hint="de hoje aos próximos 30 dias" icon={<CalendarClock size={22} />} tone="blue" />

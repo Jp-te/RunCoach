@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CheckCircle2, MessageSquare, Pencil, PlusCircle } from 'lucide-react';
+import { CheckCircle2, ChevronDown, ChevronUp, MessageSquare, Pencil, PlusCircle, Radio } from 'lucide-react';
 import { useToast } from '../../contexts/ToastContext';
 import { useAsync } from '../../hooks/useAsync';
 import { listModalities } from '../../services/athletes';
@@ -8,7 +8,7 @@ import { deleteLog, listLogs, listWorkouts, saveLog } from '../../services/train
 import { listMessages } from '../../services/communication';
 import { useAuth } from '../../contexts/AuthContext';
 import { addDays, formatDateBR, formatDistance, formatDuration, formatPace, startOfWeek, todayISO, weekdayOf } from '../../utils/format';
-import { logStatusLabel, sportOf } from '../../utils/constants';
+import { sportOf, workoutTypeLabel } from '../../utils/constants';
 import type { Workout, WorkoutLog } from '../../types';
 import LogForm from '../../components/LogForm';
 import NoAthleteRecord from '../../components/NoAthleteRecord';
@@ -16,7 +16,7 @@ import { WorkoutDetails } from '../../components/WorkoutCard';
 import { Button } from '../../components/ui/Button';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { Modal } from '../../components/ui/Modal';
-import { Badge, EmptyState, ErrorBox, PageHeader, Section, Spinner } from '../../components/ui/Misc';
+import { Badge, ErrorBox, Spinner } from '../../components/ui/Misc';
 import { errorMessage } from '../../services/db';
 import { useMe } from './useMe';
 
@@ -39,6 +39,7 @@ export default function Today() {
 
   const [logging, setLogging] = useState<{ w: Workout | null; log: WorkoutLog | null } | null>(null);
   const [removing, setRemoving] = useState<WorkoutLog | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
 
   if (!athlete) return <NoAthleteRecord />;
   if (loading && !data) return <Spinner />;
@@ -56,68 +57,161 @@ export default function Today() {
   const weekDone = weekWorkouts.filter((w) => logOf(w) && logOf(w)!.status !== 'nao_realizado').length;
   const pct = weekWorkouts.length ? Math.round((weekDone / weekWorkouts.length) * 100) : 0;
 
-  const card = (w: Workout, showDate = false) => {
+  const chips = (w: Workout) => {
+    const c: string[] = [];
+    if (w.distance_m != null) c.push(formatDistance(w.distance_m));
+    if (w.planned_time_s != null) c.push(formatDuration(w.planned_time_s));
+    if (w.planned_pace_s != null) c.push(formatPace(w.planned_pace_s));
+    return c;
+  };
+  const statusOf = (w: Workout) => {
+    const l = logOf(w);
+    return !l ? 'pendente' : l.status === 'nao_realizado' ? 'falhou' : 'feito';
+  };
+
+  /** Cartão grande do treino de hoje: o que fazer e o botão principal. */
+  const hero = (w: Workout) => {
     const log = logOf(w);
+    const done = log && log.status !== 'nao_realizado';
     return (
-      <div key={w.id} className="card p-4">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <p className="text-lg font-bold">{w.name}</p>
-            {showDate && <p className="text-sm text-gray-500">{weekdayOf(w.scheduled_date)} • {formatDateBR(w.scheduled_date)}</p>}
-          </div>
-          {log ? <Badge tone={log.status === 'concluido' ? 'green' : log.status === 'parcial' ? 'yellow' : 'red'}>{logStatusLabel(log.status)}</Badge> : <Badge tone="orange">Pendente</Badge>}
+      <div key={w.id} className={`overflow-hidden rounded-3xl p-5 shadow-lg ${done ? 'bg-gradient-to-br from-green-600 to-emerald-700 text-white' : 'bg-gradient-to-br from-brand-500 to-brand-700 text-white'}`}>
+        <p className="text-xs font-semibold uppercase tracking-wider text-white/80">{done ? 'Treino feito' : 'Seu treino de hoje'}</p>
+        <p className="mt-1 text-2xl font-extrabold leading-tight">{sportOf(w.sport).emoji} {w.name}</p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {chips(w).map((c) => <span key={c} className="rounded-full bg-white/20 px-3 py-1 text-sm font-bold">{c}</span>)}
         </div>
-        <div className="mt-3"><WorkoutDetails w={w} modalities={data.modalities} /></div>
-        {log ? (
-          <div className="mt-3 rounded-xl bg-green-50 p-3 text-sm dark:bg-green-950/40">
-            <p className="flex items-center gap-1 font-semibold text-green-700 dark:text-green-300"><CheckCircle2 size={16} /> Seu registro</p>
-            <p>{log.sport && log.sport !== 'corrida' ? `${sportOf(log.sport).emoji} ` : ''}{log.source === 'gps' ? '📍 ' : ''}{formatDistance(log.distance_m)} • {formatDuration(log.time_s)} • {formatPace(log.avg_pace_s)}{log.rpe ? ` • esforço ${log.rpe}/10` : ''}</p>
-            {log.notes && <p className="text-gray-600 dark:text-gray-300">“{log.notes}”</p>}
+        {done && log ? (
+          <div className="mt-4 rounded-2xl bg-white/15 p-3 text-sm">
+            <p className="flex items-center gap-1 font-bold"><CheckCircle2 size={16} /> Você fez {formatDistance(log.distance_m)} em {formatDuration(log.time_s)}{log.avg_pace_s ? ` (${formatPace(log.avg_pace_s)})` : ''}</p>
             <div className="mt-2 flex gap-2">
-              <Button size="sm" variant="secondary" onClick={() => setLogging({ w, log })}><Pencil size={14} /> Editar</Button>
-              <Button size="sm" variant="ghost" onClick={() => setRemoving(log)}>Remover registro</Button>
+              <button className="rounded-xl bg-white/20 px-3 py-2 text-sm font-semibold" onClick={() => setLogging({ w, log })}><Pencil size={14} className="mr-1 inline" />Editar</button>
+              <button className="rounded-xl px-3 py-2 text-sm font-semibold underline" onClick={() => setRemoving(log)}>Remover</button>
             </div>
           </div>
         ) : (
-          <Button className="mt-3 w-full sm:w-auto" onClick={() => setLogging({ w, log: null })}><CheckCircle2 size={16} /> Registrar treino realizado</Button>
+          <div className="mt-4 grid gap-2 sm:grid-cols-2">
+            <Link to="/atleta/gravar" className="flex min-h-[52px] items-center justify-center gap-2 rounded-2xl bg-white px-4 text-base font-extrabold text-brand-700 shadow"><Radio size={20} /> Gravar com GPS</Link>
+            <button className="flex min-h-[52px] items-center justify-center gap-2 rounded-2xl bg-white/20 px-4 text-base font-bold" onClick={() => setLogging({ w, log: null })}><CheckCircle2 size={20} /> Já fiz, registrar</button>
+          </div>
+        )}
+        <button className="mt-3 flex items-center gap-1 text-sm font-semibold text-white/90 underline-offset-2 hover:underline" onClick={() => setOpenId(openId === w.id ? null : w.id)} aria-expanded={openId === w.id}>
+          {openId === w.id ? <>Esconder detalhes <ChevronUp size={16} /></> : <>Ver como fazer <ChevronDown size={16} /></>}
+        </button>
+        {openId === w.id && <div className="mt-3 rounded-2xl bg-white p-4 text-gray-900"><WorkoutDetails w={w} modalities={data.modalities} /></div>}
+      </div>
+    );
+  };
+
+  /** Linha compacta para treinos pendentes e próximos. */
+  const row = (w: Workout) => {
+    const st = statusOf(w);
+    const isOpen = openId === w.id;
+    return (
+      <div key={w.id} className="card overflow-hidden">
+        <button className="flex w-full items-center gap-3 p-3 text-left" onClick={() => setOpenId(isOpen ? null : w.id)} aria-expanded={isOpen}>
+          <span className="flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-xl bg-gray-100 text-[11px] font-bold uppercase leading-tight dark:bg-gray-800">
+            {weekdayOf(w.scheduled_date).slice(0, 3)}<span className="text-base">{w.scheduled_date.slice(8)}</span>
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate font-bold">{sportOf(w.sport).emoji} {w.name}</span>
+            <span className="block truncate text-sm text-gray-500">{chips(w).join(' · ') || workoutTypeLabel(w.workout_type)}</span>
+          </span>
+          {st === 'feito' ? <Badge tone="green">Feito</Badge> : st === 'falhou' ? <Badge tone="red">Não fiz</Badge> : <Badge tone="orange">A fazer</Badge>}
+          {isOpen ? <ChevronUp size={18} className="shrink-0 text-gray-400" /> : <ChevronDown size={18} className="shrink-0 text-gray-400" />}
+        </button>
+        {isOpen && (
+          <div className="space-y-3 border-t border-gray-100 p-4 dark:border-gray-800">
+            <WorkoutDetails w={w} modalities={data.modalities} />
+            {statusOf(w) === 'feito' ? (
+              <Button size="sm" variant="secondary" onClick={() => setLogging({ w, log: logOf(w) })}><Pencil size={14} /> Editar registro</Button>
+            ) : (
+              <Button className="w-full sm:w-auto" onClick={() => setLogging({ w, log: null })}><CheckCircle2 size={16} /> Registrar este treino</Button>
+            )}
+          </div>
         )}
       </div>
     );
   };
 
+  const weekDays = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
+  const dayState = (d: string) => {
+    const ws = data.workouts.filter((w) => w.scheduled_date === d);
+    if (ws.length === 0) return 'rest';
+    if (ws.every((w) => statusOf(w) === 'feito')) return 'done';
+    if (d < today) return 'missed';
+    return 'todo';
+  };
+
   return (
     <div className="space-y-5">
-      <PageHeader title={`Olá, ${(athlete.full_name || profile?.full_name || '').split(' ')[0]}!`} subtitle={`${weekdayOf(today)}, ${formatDateBR(today)}`}
-        actions={<Button variant="secondary" onClick={() => setLogging({ w: null, log: null })}><PlusCircle size={16} /> Treino avulso</Button>} />
+      <div>
+        <h1 className="text-2xl font-extrabold tracking-tight">Olá, {(athlete.full_name || profile?.full_name || '').split(' ')[0]}! 👋</h1>
+        <p className="text-sm text-gray-500 dark:text-gray-400">{weekdayOf(today)}, {formatDateBR(today)}</p>
+      </div>
 
       {unread > 0 && (
-        <Link to="/atleta/mensagens" className="flex items-center gap-2 rounded-xl border border-brand-200 bg-brand-50 p-3 text-sm font-semibold text-brand-800 dark:border-brand-900 dark:bg-brand-900/20 dark:text-brand-200">
-          <MessageSquare size={18} /> Você tem {unread} mensagem(ns) nova(s) do professor.
+        <Link to="/atleta/mensagens" className="flex items-center gap-2 rounded-2xl border border-brand-200 bg-brand-50 p-3 text-sm font-semibold text-brand-800 dark:border-brand-900 dark:bg-brand-900/20 dark:text-brand-200">
+          <MessageSquare size={18} /> {unread === 1 ? 'Nova mensagem do professor' : `${unread} novas mensagens do professor`} — toque para ler
         </Link>
       )}
 
-      <Section title="Progresso da semana">
-        <div className="flex items-center justify-between text-sm"><span>{weekDone} de {weekWorkouts.length} treinos registrados</span><b>{pct}%</b></div>
-        <div className="mt-2 h-3 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-800" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Progresso da semana"><div className="h-full rounded-full bg-brand-500" style={{ width: `${pct}%` }} /></div>
-      </Section>
+      {todays.length === 0 ? (
+        <div className="rounded-3xl bg-gradient-to-br from-sky-500 to-indigo-600 p-5 text-white shadow-lg">
+          <p className="text-xs font-semibold uppercase tracking-wider text-white/80">Hoje</p>
+          <p className="mt-1 text-2xl font-extrabold">Dia livre 😌</p>
+          <p className="mt-1 text-sm text-white/90">Sem treino marcado. Descanse, ou se quiser, grave uma atividade por conta própria.</p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Link to="/atleta/gravar" className="flex min-h-[48px] items-center gap-2 rounded-2xl bg-white px-4 font-bold text-indigo-700"><Radio size={18} /> Gravar atividade</Link>
+            <button className="min-h-[48px] rounded-2xl bg-white/20 px-4 font-semibold" onClick={() => setLogging({ w: null, log: null })}>Registrar treino avulso</button>
+          </div>
+        </div>
+      ) : (
+        <div className="space-y-3">{todays.map(hero)}</div>
+      )}
 
-      <div>
-        <h2 className="mb-2 text-lg font-bold">Treinos de hoje</h2>
-        {todays.length === 0 ? <div className="card"><EmptyState title="Sem treino programado para hoje" text="Aproveite para descansar ou fale com seu professor." /></div> : <div className="space-y-3">{todays.map((w) => card(w))}</div>}
-      </div>
+      <section className="card p-4" aria-label="Sua semana">
+        <div className="flex items-center justify-between">
+          <h2 className="font-bold">Sua semana</h2>
+          <span className="text-sm text-gray-500">{weekWorkouts.length ? `${weekDone} de ${weekWorkouts.length} treinos` : 'sem treinos'}</span>
+        </div>
+        <div className="mt-3 grid grid-cols-7 gap-1.5 text-center">
+          {weekDays.map((d) => {
+            const st = dayState(d);
+            const isToday = d === today;
+            return (
+              <div key={d} className="flex flex-col items-center gap-1">
+                <span className={`text-[11px] font-semibold uppercase ${isToday ? 'text-brand-600' : 'text-gray-400'}`}>{weekdayOf(d).slice(0, 3)}</span>
+                <span aria-label={`${weekdayOf(d)}: ${st === 'done' ? 'feito' : st === 'missed' ? 'não feito' : st === 'todo' ? 'a fazer' : 'descanso'}`}
+                  className={`flex h-9 w-9 items-center justify-center rounded-full text-sm font-bold ${
+                    st === 'done' ? 'bg-green-500 text-white' : st === 'missed' ? 'bg-red-100 text-red-600 dark:bg-red-950 dark:text-red-300' : st === 'todo' ? 'bg-brand-100 text-brand-700 dark:bg-brand-900/40 dark:text-brand-300' : 'bg-gray-100 text-gray-400 dark:bg-gray-800'
+                  } ${isToday ? 'ring-2 ring-brand-500 ring-offset-2 dark:ring-offset-gray-900' : ''}`}>
+                  {st === 'done' ? '✓' : d.slice(8)}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+        <div className="mt-3 h-2 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-800" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Progresso da semana"><div className="h-full rounded-full bg-brand-500 transition-all" style={{ width: `${pct}%` }} /></div>
+      </section>
 
       {overdue.length > 0 && (
         <div>
-          <h2 className="mb-2 text-lg font-bold">Pendentes (sem registro)</h2>
-          <div className="space-y-3">{overdue.map((w) => card(w, true))}</div>
+          <h2 className="mb-2 text-lg font-bold">Ficaram para trás</h2>
+          <div className="space-y-2">{overdue.map(row)}</div>
         </div>
       )}
 
       {upcoming.length > 0 && (
         <div>
-          <h2 className="mb-2 text-lg font-bold">Próximos dias</h2>
-          <div className="space-y-3">{upcoming.slice(0, 5).map((w) => card(w, true))}</div>
+          <h2 className="mb-2 text-lg font-bold">Próximos treinos</h2>
+          <div className="space-y-2">{upcoming.slice(0, 5).map(row)}</div>
         </div>
+      )}
+
+      {todays.length > 0 && (
+        <button className="w-full rounded-2xl border border-dashed border-gray-300 py-3 text-sm font-semibold text-gray-600 dark:border-gray-700 dark:text-gray-300" onClick={() => setLogging({ w: null, log: null })}>
+          <PlusCircle size={16} className="mr-1 inline" /> Registrar outro treino (avulso)
+        </button>
       )}
 
       <Modal open={logging !== null} title={logging?.log ? 'Editar registro' : logging?.w ? `Registrar: ${logging.w.name}` : 'Registrar treino avulso'} onClose={() => setLogging(null)}>

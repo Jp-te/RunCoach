@@ -72,8 +72,8 @@ export function StatCard({ label, value, icon, hint, tone = 'orange' }: { label:
     blue: 'bg-sky-50 text-sky-600 dark:bg-sky-900/30 dark:text-sky-400',
   }[tone];
   return (
-    <div className="card flex items-center gap-4 p-4">
-      <div className={clsx('rounded-xl p-3', bg)} aria-hidden>
+    <div className="card flex flex-col items-start gap-2 p-3 sm:flex-row sm:items-center sm:gap-4 sm:p-4">
+      <div className={clsx('rounded-xl p-2.5 sm:p-3', bg)} aria-hidden>
         {icon}
       </div>
       <div className="min-w-0">

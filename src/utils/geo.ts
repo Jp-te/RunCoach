@@ -8,6 +8,8 @@ export interface GeoPoint {
   t: number;
   alt?: number | null;
   acc?: number | null;
+  /** velocidade medida pelo GPS (Doppler), em m/s — mais confiável que a diferença entre posições */
+  speed?: number | null;
 }
 
 export interface TrackState {
@@ -21,6 +23,10 @@ export interface TrackState {
   kmMark: { m: number; s: number };
   altRef: number | null;
   ignored: number;
+  /** filtro de Kalman da posição (variância em m²) */
+  kf: { lat: number; lng: number; v: number; t: number } | null;
+  /** última precisão aceita (m) */
+  lastAcc: number | null;
 }
 
 export interface TrackOptions {
@@ -29,11 +35,11 @@ export interface TrackOptions {
   minStepM: number; // ignora tremor parado
   stopSpeedMs: number; // abaixo disso o tempo não conta (pausa automática)
 }
-export const FOOT: TrackOptions = { maxAccuracyM: 30, maxSpeedMs: 12, minStepM: 3, stopSpeedMs: 0.6 };
-export const BIKE: TrackOptions = { maxAccuracyM: 30, maxSpeedMs: 25, minStepM: 4, stopSpeedMs: 0.8 };
+export const FOOT: TrackOptions = { maxAccuracyM: 20, maxSpeedMs: 12, minStepM: 2.5, stopSpeedMs: 0.6 };
+export const BIKE: TrackOptions = { maxAccuracyM: 20, maxSpeedMs: 25, minStepM: 3.5, stopSpeedMs: 0.8 };
 
 export const initTrack = (): TrackState => ({
-  pts: [], distance_m: 0, moving_s: 0, gain_m: 0, splits: [], last: null, kmMark: { m: 0, s: 0 }, altRef: null, ignored: 0,
+  pts: [], distance_m: 0, moving_s: 0, gain_m: 0, splits: [], last: null, kmMark: { m: 0, s: 0 }, altRef: null, ignored: 0, kf: null, lastAcc: null,
 });
 
 const R = 6371008.8;
@@ -46,23 +52,44 @@ export function haversine(a: Pick<GeoPoint, 'lat' | 'lng'>, b: Pick<GeoPoint, 'l
 }
 
 /** Após uma pausa: o próximo ponto não liga ao anterior (a distância parado/andando durante a pausa não conta). */
-export const breakSegment = (s: TrackState): TrackState => ({ ...s, last: null });
+export const breakSegment = (s: TrackState): TrackState => ({ ...s, last: null, kf: null });
+
+/** Ruído de processo do filtro (m/s): o quanto a posição pode mudar sozinha entre leituras. */
+const KF_Q = 1.5;
+
+/** Suaviza a posição com filtro de Kalman: leituras de má precisão pesam menos; reduz o "serrilhado" que infla a distância. */
+function smooth(kf: TrackState['kf'], p: GeoPoint): { kf: NonNullable<TrackState['kf']>; pt: GeoPoint } {
+  const acc = Math.max(3, p.acc ?? 10);
+  if (!kf) return { kf: { lat: p.lat, lng: p.lng, v: acc * acc, t: p.t }, pt: p };
+  const dt = Math.max(0, (p.t - kf.t) / 1000);
+  const v = kf.v + dt * KF_Q * KF_Q; // incerteza cresce com o tempo
+  const k = v / (v + acc * acc); // ganho: 1 = confia na leitura; ~0 = confia na estimativa
+  const lat = kf.lat + k * (p.lat - kf.lat);
+  const lng = kf.lng + k * (p.lng - kf.lng);
+  return { kf: { lat, lng, v: (1 - k) * v, t: p.t }, pt: { ...p, lat, lng } };
+}
 
 /** Adiciona um ponto (função pura: devolve novo estado). */
-export function addPoint(s: TrackState, p: GeoPoint, o: TrackOptions = FOOT): TrackState {
-  if (p.acc != null && p.acc > o.maxAccuracyM) return { ...s, ignored: s.ignored + 1 };
+export function addPoint(s: TrackState, raw: GeoPoint, o: TrackOptions = FOOT): TrackState {
+  if (raw.acc != null && raw.acc > o.maxAccuracyM) return { ...s, ignored: s.ignored + 1 };
+  const sm = smooth(s.kf, raw);
+  const p = sm.pt;
+  const accepted = { lastAcc: raw.acc ?? s.lastAcc, kf: sm.kf };
   if (!s.last) {
-    return { ...s, pts: [...s.pts, p], last: p, altRef: p.alt ?? s.altRef };
+    return { ...s, ...accepted, pts: [...s.pts, p], last: p, altRef: p.alt ?? s.altRef };
   }
   const dt = (p.t - s.last.t) / 1000;
   if (dt <= 0) return { ...s, ignored: s.ignored + 1 };
   const d = haversine(s.last, p);
   const v = d / dt;
   if (v > o.maxSpeedMs) return { ...s, ignored: s.ignored + 1 };
-  if (d < o.minStepM) return s; // parado: não avança o ponto de referência (evita acumular tremor)
+  // parado: o GPS informa velocidade ~0, ou o passo é menor que o erro esperado — não acumula tremor
+  const stoppedByGps = raw.speed != null && raw.speed < 0.3 && d < 12;
+  // só registra o passo quando o deslocamento supera o erro esperado do GPS: evita que o "serrilhado" some metros a mais
+  if (stoppedByGps || d < Math.max(o.minStepM, 6, 1.2 * (raw.acc ?? 0))) return { ...s, ...accepted };
 
-  const moving = v >= o.stopSpeedMs;
-  const next: TrackState = { ...s, pts: [...s.pts, p], last: p };
+  const moving = raw.speed != null ? raw.speed >= o.stopSpeedMs : v >= o.stopSpeedMs;
+  const next: TrackState = { ...s, ...accepted, pts: [...s.pts, p], last: p };
   next.distance_m = s.distance_m + d;
   const dMoving = moving ? dt : 0;
   next.moving_s = s.moving_s + dMoving;

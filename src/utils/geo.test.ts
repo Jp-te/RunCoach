@@ -17,8 +17,8 @@ describe('geo', () => {
   });
   it('corrida de 3,2 km a 5:00/km: distância, ritmo e parciais', () => {
     const s = feed(run(3200));
-    expect(s.distance_m).toBeGreaterThan(3190);
-    expect(s.distance_m).toBeLessThan(3210);
+    expect(s.distance_m).toBeGreaterThan(3170); // o filtro de suavização atrasa ~0,5% em reta
+    expect(s.distance_m).toBeLessThan(3215);
     expect(s.splits).toHaveLength(3);
     s.splits.forEach((sp) => expect(Math.abs(sp.pace_s - 300)).toBeLessThanOrEqual(2));
     expect(Math.abs(avgPaceS(s)! - 300)).toBeLessThan(3);
@@ -57,5 +57,40 @@ describe('geo', () => {
     expect(t.pts.length).toBeLessThanOrEqual(1202);
     expect(JSON.stringify(t).length).toBeLessThan(300000);
     expect(routeToSvg(t.pts).split(' ').length).toBe(t.pts.length);
+  });
+
+  describe('precisão com ruído de GPS', () => {
+    // gerador pseudo-aleatório com semente (resultado reproduzível) + ruído normal (Box-Muller)
+    const rng = (seed: number) => () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+    const gauss = (r: () => number) => Math.sqrt(-2 * Math.log(r() || 1e-9)) * Math.cos(2 * Math.PI * r());
+    const noisy = (totalM: number, sigmaM: number, acc: number, seed = 7) => {
+      const r = rng(seed);
+      return run(totalM, 300, 3.3333, 0).map((p) => ({
+        ...p, acc,
+        lat: p.lat + (gauss(r) * sigmaM) * DEG_PER_M,
+        lng: p.lng + (gauss(r) * sigmaM) * DEG_PER_M,
+      }));
+    };
+    it('5 km com erro de ±5 m a cada leitura: o filtro fica perto do real e o cálculo ingênuo não', () => {
+      const pts = noisy(5000, 5, 8);
+      let naive = 0;
+      for (let i = 1; i < pts.length; i++) naive += haversine(pts[i - 1], pts[i]);
+      const s = feed(pts);
+      expect(naive).toBeGreaterThan(7000); // o ruído infla muito a distância
+      expect(Math.abs(s.distance_m - 5000) / 5000).toBeLessThan(0.1);
+    });
+    it('parado com GPS tremendo por 5 min: quase nenhuma distância', () => {
+      const r = rng(3);
+      let s = initTrack();
+      for (let i = 0; i < 300; i++) {
+        s = addPoint(s, { lat: -23.5 + (gauss(r) * 4) * DEG_PER_M, lng: -46.6 + (gauss(r) * 4) * DEG_PER_M, t: i * 1000, acc: 8, speed: 0 });
+      }
+      expect(s.distance_m).toBeLessThan(30);
+    });
+    it('descarta leituras com precisão pior que 20 m', () => {
+      const s = addPoint(initTrack(), { lat: -23.5, lng: -46.6, t: 0, acc: 35 });
+      expect(s.pts).toHaveLength(0);
+      expect(s.ignored).toBe(1);
+    });
   });
 });

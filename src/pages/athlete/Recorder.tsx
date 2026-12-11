@@ -117,9 +117,10 @@ export default function Recorder() {
   const sportRef = useRef(sport);
   sportRef.current = sport;
 
-  const onPos = useCallback((pos: { timestamp: number; coords: { latitude: number; longitude: number; accuracy: number; altitude: number | null } }) => {
+  const onPos = useCallback((pos: { timestamp: number; coords: { latitude: number; longitude: number; accuracy: number; altitude: number | null; speed?: number | null } }) => {
     const prev = stRef.current;
-    const next = addPoint(prev, { lat: pos.coords.latitude, lng: pos.coords.longitude, t: pos.timestamp, alt: pos.coords.altitude, acc: pos.coords.accuracy }, sportRef.current === 'ciclismo' ? BIKE : FOOT);
+    const next = addPoint(prev, { lat: pos.coords.latitude, lng: pos.coords.longitude, t: pos.timestamp, alt: pos.coords.altitude, acc: pos.coords.accuracy, speed: pos.coords.speed }, sportRef.current === 'ciclismo' ? BIKE : FOOT);
+    if (prev.pts.length === 0 && next.pts.length === 1) { startedAt.current = Date.now(); pausedMs.current = 0; }
     stRef.current = next;
     setTrack(next);
     if ((Date.now() - lastSave.current > 4000 || next.distance_m - lastSaveM.current >= 50) && athleteRef.current) {
@@ -130,7 +131,7 @@ export default function Recorder() {
         localStorage.setItem(KEY, JSON.stringify(snap));
       } catch { /* armazenamento cheio/indisponível: segue gravando */ }
     }
-    setGpsMsg(pos.coords.accuracy > 30 ? `Sinal fraco (±${Math.round(pos.coords.accuracy)} m)` : '');
+    setGpsMsg(pos.coords.accuracy > 20 ? `Sinal fraco (±${Math.round(pos.coords.accuracy)} m) — ignorando leituras imprecisas` : '');
     if (voiceRef.current && next.splits.length > prev.splits.length) {
       const sp = next.splits[next.splits.length - 1];
       const avg = avgPaceS(next);
@@ -146,7 +147,7 @@ export default function Recorder() {
     if (!('geolocation' in navigator)) { setGpsMsg('Este aparelho/navegador não tem GPS.'); return; }
     watchRef.current = navigator.geolocation.watchPosition(onPos, (e) => {
       setGpsMsg(e.code === e.PERMISSION_DENIED ? 'Permissão de localização negada. Libere nas configurações do navegador.' : 'Sem sinal de GPS no momento.');
-    }, { enableHighAccuracy: true, maximumAge: 1000, timeout: 20000 });
+    }, { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 });
   }, [onPos]);
 
   async function lock() {
@@ -186,7 +187,7 @@ export default function Recorder() {
   if (error) return <ErrorBox message={error} onRetry={reload} />;
 
   const sp = SPORTS.find((s) => s.value === sport)!;
-  const elapsed = phase === 'idle' ? 0 : Math.max(0, ((phase === 'paused' ? pauseStart.current : Date.now()) - startedAt.current - pausedMs.current) / 1000);
+  const elapsed = phase === 'idle' || track.pts.length === 0 ? 0 : Math.max(0, ((phase === 'paused' ? pauseStart.current : Date.now()) - startedAt.current - pausedMs.current) / 1000);
   const dist = track.distance_m;
   const avg = avgPaceS(track);
   const cur = phase === 'recording' ? currentPaceS(track) : null;
@@ -198,7 +199,7 @@ export default function Recorder() {
     startedAt.current = Date.now();
     pausedMs.current = 0;
     lastSave.current = 0; lastSaveM.current = 0;
-    setSaved(false); setRpe(''); setNotes(''); setGpsMsg('Procurando sinal de GPS...');
+    setSaved(false); setRpe(''); setNotes(''); setGpsMsg('Aguardando sinal preciso (±20 m ou melhor). Fique em local aberto — o tempo só começa quando o GPS travar.');
     startWatch();
     void lock();
     if (voice) speak('Atividade iniciada. Bom treino!');

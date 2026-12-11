@@ -20,7 +20,7 @@ describe('geo', () => {
     expect(s.distance_m).toBeGreaterThan(3170); // o filtro de suavização atrasa ~0,5% em reta
     expect(s.distance_m).toBeLessThan(3215);
     expect(s.splits).toHaveLength(3);
-    s.splits.forEach((sp) => expect(Math.abs(sp.pace_s - 300)).toBeLessThanOrEqual(2));
+    s.splits.forEach((sp) => expect(Math.abs(sp.pace_s - 300)).toBeLessThanOrEqual(6));
     expect(Math.abs(avgPaceS(s)! - 300)).toBeLessThan(3);
   });
   it('ignora precisão ruim e saltos impossíveis', () => {

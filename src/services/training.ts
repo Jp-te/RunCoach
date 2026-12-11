@@ -60,8 +60,15 @@ export const listLogs = (opts: { from?: string; to?: string; athleteId?: string 
     return q.range(f, t);
   });
 
+/** Histórico leve de musculação (sem o percurso GPS) para sugerir cargas e detectar recordes. */
+export const listStrengthHistory = async (athleteId: string) =>
+  unwrap<Pick<WorkoutLog, 'id' | 'log_date' | 'strength'>[]>(
+    await supabase.from('workout_logs').select('id,log_date,strength').eq('athlete_id', athleteId).not('strength', 'is', null)
+      .order('log_date', { ascending: false }).limit(80)
+  ) ?? [];
+
 export type LogInput = Pick<WorkoutLog, 'log_date' | 'distance_m' | 'time_s' | 'avg_pace_s' | 'rpe' | 'notes' | 'status'> &
-  Partial<Pick<WorkoutLog, 'sport' | 'source' | 'track' | 'elevation_gain_m'>>;
+  Partial<Pick<WorkoutLog, 'sport' | 'source' | 'track' | 'elevation_gain_m' | 'strength'>>;
 
 export async function saveLog(professorId: string, athleteId: string, workoutId: string | null, input: LogInput, id?: string) {
   if (id) unwrap(await supabase.from('workout_logs').update(input).eq('id', id));

@@ -4,13 +4,15 @@ import { CheckCircle2, ChevronDown, ChevronUp, MessageSquare, Pencil, PlusCircle
 import { useToast } from '../../contexts/ToastContext';
 import { useAsync } from '../../hooks/useAsync';
 import { listModalities } from '../../services/athletes';
-import { deleteLog, listLogs, listWorkouts, saveLog } from '../../services/training';
+import { deleteLog, listLogs, listStrengthHistory, listWorkouts, saveLog } from '../../services/training';
 import { listMessages } from '../../services/communication';
 import { useAuth } from '../../contexts/AuthContext';
 import { addDays, formatDateBR, formatDistance, formatDuration, formatPace, startOfWeek, todayISO, weekdayOf } from '../../utils/format';
 import { sportOf, workoutTypeLabel } from '../../utils/constants';
 import type { Workout, WorkoutLog } from '../../types';
 import LogForm from '../../components/LogForm';
+import StrengthLogger from '../../components/StrengthLogger';
+import { doneSets, formatVolume, volumeKg } from '../../utils/strength';
 import NoAthleteRecord from '../../components/NoAthleteRecord';
 import { WorkoutDetails } from '../../components/WorkoutCard';
 import { Button } from '../../components/ui/Button';
@@ -29,15 +31,15 @@ export default function Today() {
 
   const { data, loading, error, reload } = useAsync(async () => {
     if (!athlete) return null;
-    const [workouts, logs, modalities, messages] = await Promise.all([
+    const [workouts, logs, modalities, messages, strengthHist] = await Promise.all([
       listWorkouts({ athleteId: athlete.id, from: addDays(today, -7), to: addDays(today, 7) }),
       listLogs({ athleteId: athlete.id, from: addDays(weekStart, -7) }),
-      listModalities(), listMessages(athlete.id),
+      listModalities(), listMessages(athlete.id), listStrengthHistory(athlete.id),
     ]);
-    return { workouts, logs, modalities, messages };
+    return { workouts, logs, modalities, messages, strengthHist };
   }, [athlete?.id]);
 
-  const [logging, setLogging] = useState<{ w: Workout | null; log: WorkoutLog | null } | null>(null);
+  const [logging, setLogging] = useState<{ w: Workout | null; log: WorkoutLog | null; forca?: boolean } | null>(null);
   const [removing, setRemoving] = useState<WorkoutLog | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
 
@@ -62,8 +64,10 @@ export default function Today() {
     if (w.distance_m != null) c.push(formatDistance(w.distance_m));
     if (w.planned_time_s != null) c.push(formatDuration(w.planned_time_s));
     if (w.planned_pace_s != null) c.push(formatPace(w.planned_pace_s));
+    if (w.exercises?.length) c.push(`${w.exercises.length} exercícios`);
     return c;
   };
+  const isStrength = (w: Workout) => w.sport === 'forca' || (w.exercises?.length ?? 0) > 0;
   const statusOf = (w: Workout) => {
     const l = logOf(w);
     return !l ? 'pendente' : l.status === 'nao_realizado' ? 'falhou' : 'feito';
@@ -82,17 +86,21 @@ export default function Today() {
         </div>
         {done && log ? (
           <div className="mt-4 rounded-2xl bg-white/15 p-3 text-sm">
-            <p className="flex items-center gap-1 font-bold"><CheckCircle2 size={16} /> Você fez {formatDistance(log.distance_m)} em {formatDuration(log.time_s)}{log.avg_pace_s ? ` (${formatPace(log.avg_pace_s)})` : ''}</p>
+            <p className="flex items-center gap-1 font-bold"><CheckCircle2 size={16} /> {log.strength?.length ? `Você fez ${doneSets(log.strength)} séries${volumeKg(log.strength) > 0 ? ` · ${formatVolume(volumeKg(log.strength))}` : ''} em ${formatDuration(log.time_s)}` : `Você fez ${formatDistance(log.distance_m)} em ${formatDuration(log.time_s)}${log.avg_pace_s ? ` (${formatPace(log.avg_pace_s)})` : ''}`}</p>
             <div className="mt-2 flex gap-2">
               <button className="rounded-xl bg-white/20 px-3 py-2 text-sm font-semibold" onClick={() => setLogging({ w, log })}><Pencil size={14} className="mr-1 inline" />Editar</button>
               <button className="rounded-xl px-3 py-2 text-sm font-semibold underline" onClick={() => setRemoving(log)}>Remover</button>
             </div>
           </div>
         ) : (
+          isStrength(w) ? (
+            <div className="mt-4"><button className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-white px-4 text-base font-extrabold text-brand-700 shadow" onClick={() => setLogging({ w, log: null })}>🏋️ Iniciar treino</button></div>
+          ) : (
           <div className="mt-4 grid gap-2 sm:grid-cols-2">
             <Link to="/atleta/gravar" className="flex min-h-[52px] items-center justify-center gap-2 rounded-2xl bg-white px-4 text-base font-extrabold text-brand-700 shadow"><Radio size={20} /> Gravar com GPS</Link>
             <button className="flex min-h-[52px] items-center justify-center gap-2 rounded-2xl bg-white/20 px-4 text-base font-bold" onClick={() => setLogging({ w, log: null })}><CheckCircle2 size={20} /> Já fiz, registrar</button>
           </div>
+          )
         )}
         <button className="mt-3 flex items-center gap-1 text-sm font-semibold text-white/90 underline-offset-2 hover:underline" onClick={() => setOpenId(openId === w.id ? null : w.id)} aria-expanded={openId === w.id}>
           {openId === w.id ? <>Esconder detalhes <ChevronUp size={16} /></> : <>Ver como fazer <ChevronDown size={16} /></>}
@@ -163,6 +171,7 @@ export default function Today() {
           <div className="mt-4 flex flex-wrap gap-2">
             <Link to="/atleta/gravar" className="flex min-h-[48px] items-center gap-2 rounded-2xl bg-white px-4 font-bold text-indigo-700"><Radio size={18} /> Gravar atividade</Link>
             <button className="min-h-[48px] rounded-2xl bg-white/20 px-4 font-semibold" onClick={() => setLogging({ w: null, log: null })}>Registrar treino avulso</button>
+            <button className="min-h-[48px] rounded-2xl bg-white/20 px-4 font-semibold" onClick={() => setLogging({ w: null, log: null, forca: true })}>🏋️ Musculação</button>
           </div>
         </div>
       ) : (
@@ -214,7 +223,18 @@ export default function Today() {
         </button>
       )}
 
-      <Modal open={logging !== null} title={logging?.log ? 'Editar registro' : logging?.w ? `Registrar: ${logging.w.name}` : 'Registrar treino avulso'} onClose={() => setLogging(null)}>
+      {logging && (logging.forca || (logging.w && isStrength(logging.w)) || (logging.log?.strength?.length ?? 0) > 0) && (
+        <StrengthLogger key={logging.log?.id ?? logging.w?.id ?? 'avulso'} workoutId={logging.w?.id ?? null} title={logging.w?.name ?? 'Musculação'} planned={logging.w?.exercises ?? []}
+          history={data.strengthHist} initial={logging.log} logDate={logging.log?.log_date ?? (logging.w && logging.w.scheduled_date <= today ? logging.w.scheduled_date : today)}
+          onClose={() => setLogging(null)}
+          onSave={async (input) => {
+            await saveLog(athlete.professor_id, athlete.id, logging.w?.id ?? null, input, logging.log?.id);
+            toast.success('Treino salvo! 💪');
+            setLogging(null);
+            await reload();
+          }} />
+      )}
+      <Modal open={logging !== null && !(logging.forca || (logging.w && isStrength(logging.w)) || (logging.log?.strength?.length ?? 0) > 0)} title={logging?.log ? 'Editar registro' : logging?.w ? `Registrar: ${logging.w.name}` : 'Registrar treino avulso'} onClose={() => setLogging(null)}>
         {logging && (
           <LogForm key={logging.log?.id ?? logging.w?.id ?? 'avulso'} initial={logging.log} defaultDate={logging.w && logging.w.scheduled_date <= today ? logging.w.scheduled_date : today}
             plannedDistanceM={logging.w?.distance_m} onCancel={() => setLogging(null)}

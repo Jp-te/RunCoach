@@ -1,6 +1,7 @@
 import type { Modality, WorkoutFields } from '../types';
 import { Badge } from './ui/Misc';
 import { intensityLabel, sportOf, workoutTypeLabel } from '../utils/constants';
+import { exerciseSummary } from '../utils/strength';
 import { formatDistance, formatDuration, formatPace } from '../utils/format';
 
 /** Detalhes de um treino planejado (usado por professor e atleta). */
@@ -38,6 +39,23 @@ export function WorkoutDetails({ w, modalities }: { w: WorkoutFields; modalities
             </div>
           ))}
         </dl>
+      )}
+      {w.exercises && w.exercises.length > 0 && (
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Exercícios</p>
+          <ol className="mt-1 space-y-1.5">
+            {w.exercises.map((e, i) => (
+              <li key={i} className="flex gap-2 rounded-xl bg-gray-50 p-2.5 dark:bg-gray-800/60">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-100 text-xs font-bold text-brand-700 dark:bg-brand-900/40 dark:text-brand-300">{i + 1}</span>
+                <span className="min-w-0">
+                  <span className="block font-semibold">{e.name}</span>
+                  <span className="block text-gray-600 dark:text-gray-400">{exerciseSummary(e)}</span>
+                  {e.notes && <span className="block text-xs italic text-gray-500">{e.notes}</span>}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </div>
       )}
       {blocks
         .filter(([, v]) => v)

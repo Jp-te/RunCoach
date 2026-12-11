@@ -8,6 +8,8 @@ import { addDays, formatDateBR, formatDistance, formatDuration, formatPace, star
 import { logStatusLabel } from '../../utils/constants';
 import type { Workout, WorkoutLog } from '../../types';
 import LogForm from '../../components/LogForm';
+import StrengthLogger from '../../components/StrengthLogger';
+import { doneSets, formatVolume, volumeKg } from '../../utils/strength';
 import NoAthleteRecord from '../../components/NoAthleteRecord';
 import { WorkoutDetails } from '../../components/WorkoutCard';
 import { Button } from '../../components/ui/Button';
@@ -84,7 +86,7 @@ export default function MyWorkouts() {
               <tbody>
                 {data.history.slice(0, 60).map((l) => (
                   <tr key={l.id} className="border-b border-gray-100 dark:border-gray-800/60">
-                    <td className="td">{formatDateBR(l.log_date)}</td><td className="td">{formatDistance(l.distance_m)}</td><td className="td">{formatDuration(l.time_s)}</td>
+                    <td className="td">{formatDateBR(l.log_date)}</td><td className="td">{l.strength?.length ? `🏋️ ${doneSets(l.strength)} séries${volumeKg(l.strength) > 0 ? ` · ${formatVolume(volumeKg(l.strength))}` : ''}` : formatDistance(l.distance_m)}</td><td className="td">{formatDuration(l.time_s)}</td>
                     <td className="td">{formatPace(l.avg_pace_s)}</td><td className="td">{l.rpe ? `${l.rpe}/10` : '—'}</td>
                     <td className="td"><Badge tone={l.status === 'concluido' ? 'green' : l.status === 'parcial' ? 'yellow' : 'red'}>{logStatusLabel(l.status)}</Badge></td>
                   </tr>
@@ -95,7 +97,12 @@ export default function MyWorkouts() {
         )}
       </Section>
 
-      <Modal open={logging !== null} title={logging ? `Registrar: ${logging.w.name}` : ''} onClose={() => setLogging(null)}>
+      {logging && (logging.w.sport === 'forca' || (logging.w.exercises?.length ?? 0) > 0 || (logging.log?.strength?.length ?? 0) > 0) && (
+        <StrengthLogger key={logging.w.id} workoutId={logging.w.id} title={logging.w.name} planned={logging.w.exercises ?? []}
+          history={data.history} initial={logging.log} logDate={logging.log?.log_date ?? logging.w.scheduled_date} onClose={() => setLogging(null)}
+          onSave={async (input) => { await saveLog(athlete.professor_id, athlete.id, logging.w.id, input, logging.log?.id); toast.success('Registro salvo.'); setLogging(null); await reload(); }} />
+      )}
+      <Modal open={logging !== null && !(logging.w.sport === 'forca' || (logging.w.exercises?.length ?? 0) > 0 || (logging.log?.strength?.length ?? 0) > 0)} title={logging ? `Registrar: ${logging.w.name}` : ''} onClose={() => setLogging(null)}>
         {logging && <LogForm key={logging.w.id} initial={logging.log} defaultDate={logging.w.scheduled_date} plannedDistanceM={logging.w.distance_m} onCancel={() => setLogging(null)}
           onSubmit={async (input) => { await saveLog(athlete.professor_id, athlete.id, logging.w.id, input, logging.log?.id); toast.success('Registro salvo.'); setLogging(null); await reload(); }} />}
       </Modal>

@@ -1,0 +1,178 @@
+import type { Exercise, StrengthEntry, StrengthSet, WorkoutLog } from '../types';
+
+/** Exercícios comuns, só como sugestão no campo de nome (o professor pode digitar qualquer um). */
+export const EXERCISE_CATALOG: { group: string; items: string[] }[] = [
+  { group: 'Pernas', items: ['Agachamento livre', 'Agachamento no Smith', 'Leg press 45°', 'Cadeira extensora', 'Mesa flexora', 'Stiff', 'Afundo / avanço', 'Agachamento búlgaro', 'Levantamento terra', 'Panturrilha em pé', 'Panturrilha sentado', 'Cadeira abdutora', 'Cadeira adutora', 'Elevação pélvica'] },
+  { group: 'Peito', items: ['Supino reto', 'Supino inclinado', 'Supino com halteres', 'Crucifixo', 'Crossover', 'Flexão de braço'] },
+  { group: 'Costas', items: ['Puxada frontal', 'Remada curvada', 'Remada baixa', 'Remada unilateral', 'Barra fixa', 'Pulldown'] },
+  { group: 'Ombros', items: ['Desenvolvimento com halteres', 'Elevação lateral', 'Elevação frontal', 'Crucifixo inverso', 'Encolhimento'] },
+  { group: 'Braços', items: ['Rosca direta', 'Rosca martelo', 'Tríceps pulley', 'Tríceps testa', 'Tríceps francês', 'Mergulho no banco'] },
+  { group: 'Core', items: ['Prancha', 'Abdominal supra', 'Abdominal infra', 'Prancha lateral', 'Russian twist', 'Dead bug'] },
+  { group: 'Corrida (força específica)', items: ['Step-up', 'Salto no caixote', 'Agachamento com salto', 'Skipping', 'Elevação de calcanhar unilateral', 'Ponte unilateral'] },
+];
+export const EXERCISE_NAMES = EXERCISE_CATALOG.flatMap((g) => g.items);
+
+export const newExercise = (): Exercise => ({ name: '', sets: 3, reps: '10', load: null, rest_s: 60, notes: null });
+
+/** Intervalo de repetições do texto do professor: "10" → [10,10]; "8-12" → [8,12]; "até a falha"/"30s" → null. */
+export function parseRepRange(reps: string | null | undefined): [number, number] | null {
+  if (!reps) return null;
+  const m = reps.trim().match(/^(\d{1,3})\s*(?:[-–a]\s*(\d{1,3}))?$/i);
+  if (!m) return null;
+  const a = Number(m[1]);
+  const b = m[2] ? Number(m[2]) : a;
+  return a <= b ? [a, b] : [b, a];
+}
+
+/** Número de repetições para pré-preencher o registro (o mínimo do intervalo). */
+export const defaultReps = (reps: string | null | undefined): number | null => parseRepRange(reps)?.[0] ?? null;
+
+/** Primeiro número em "40 kg", "40", "40,5kg"; "corporal"/"" → null. */
+export function parseLoadKg(load: string | null | undefined): number | null {
+  if (!load) return null;
+  const m = load.replace(',', '.').match(/(\d+(?:\.\d+)?)/);
+  if (!m) return null;
+  const n = Number(m[1]);
+  return Number.isFinite(n) ? n : null;
+}
+
+/** Valida/normaliza a lista digitada pelo professor. Retorna mensagem de erro ou a lista limpa. */
+export function cleanExercises(list: Exercise[]): { error: string } | { exercises: Exercise[] } {
+  const out: Exercise[] = [];
+  for (let i = 0; i < list.length; i++) {
+    const e = list[i];
+    const name = e.name.trim();
+    if (!name) return { error: `Exercício ${i + 1}: informe o nome (ou remova a linha).` };
+    if (!Number.isInteger(e.sets) || e.sets < 1 || e.sets > 20) return { error: `"${name}": séries entre 1 e 20.` };
+    const reps = (e.reps ?? '').trim();
+    if (!reps) return { error: `"${name}": informe as repetições (ex.: 10, 8-12 ou 30s).` };
+    if (e.rest_s != null && (!Number.isFinite(e.rest_s) || e.rest_s < 0 || e.rest_s > 1800)) return { error: `"${name}": descanso inválido.` };
+    out.push({
+      name: name.slice(0, 80),
+      sets: e.sets,
+      reps: reps.slice(0, 20),
+      load: e.load?.trim() ? e.load.trim().slice(0, 30) : null,
+      rest_s: e.rest_s ?? null,
+      notes: e.notes?.trim() ? e.notes.trim().slice(0, 200) : null,
+    });
+  }
+  return { exercises: out };
+}
+
+/** Linhas de séries pré-preenchidas para o registro, usando o plano e a última carga usada. */
+export function seedEntries(planned: Exercise[], lastLoads: Record<string, number> = {}): StrengthEntry[] {
+  return planned.map((ex) => {
+    const load = parseLoadKg(ex.load) ?? lastLoads[ex.name.toLowerCase()] ?? null;
+    const reps = defaultReps(ex.reps);
+    return { name: ex.name, sets: Array.from({ length: ex.sets }, (): StrengthSet => ({ reps, load_kg: load, done: false })) };
+  });
+}
+
+/** Séries realmente feitas (marcadas e com repetições). */
+export const doneSets = (s: StrengthEntry[] | null | undefined): number =>
+  (s ?? []).reduce((n, e) => n + e.sets.filter((x) => x.done && (x.reps ?? 0) > 0).length, 0);
+
+/** Volume = soma de carga × repetições das séries feitas (kg). Exercício sem carga (peso do corpo) conta 0 kg. */
+export function volumeKg(s: StrengthEntry[] | null | undefined): number {
+  let v = 0;
+  for (const e of s ?? []) for (const x of e.sets) if (x.done && (x.reps ?? 0) > 0 && (x.load_kg ?? 0) > 0) v += x.reps! * x.load_kg!;
+  return Math.round(v * 10) / 10;
+}
+
+/** Estimativa de 1RM (Epley). Só vale para até ~12 repetições; acima disso retorna null. */
+export function estimate1RM(loadKg: number, reps: number): number | null {
+  if (!(loadKg > 0) || !(reps >= 1) || reps > 12) return null;
+  return Math.round((reps === 1 ? loadKg : loadKg * (1 + reps / 30)) * 10) / 10;
+}
+
+/** Última carga registrada (série feita) por exercício, do registro mais recente para o mais antigo. */
+export function lastLoads(logs: Pick<WorkoutLog, 'log_date' | 'strength'>[]): Record<string, number> {
+  const out: Record<string, number> = {};
+  const sorted = [...logs].sort((a, b) => b.log_date.localeCompare(a.log_date));
+  for (const l of sorted) {
+    for (const e of l.strength ?? []) {
+      const key = e.name.toLowerCase();
+      if (key in out) continue;
+      const done = e.sets.filter((x) => x.done && (x.load_kg ?? 0) > 0);
+      if (done.length) out[key] = Math.max(...done.map((x) => x.load_kg!));
+    }
+  }
+  return out;
+}
+
+/** Melhor 1RM estimado por exercício em registros ANTERIORES à data dada (para marcar recorde). */
+export function bestEstimates(logs: Pick<WorkoutLog, 'log_date' | 'strength'>[], before?: string): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const l of logs) {
+    if (before && l.log_date >= before) continue;
+    for (const e of l.strength ?? [])
+      for (const x of e.sets) {
+        if (!x.done || !x.load_kg || !x.reps) continue;
+        const est = estimate1RM(x.load_kg, x.reps);
+        if (est == null) continue;
+        const key = e.name.toLowerCase();
+        if (est > (out[key] ?? 0)) out[key] = est;
+      }
+  }
+  return out;
+}
+
+/** Exercícios cujo melhor 1RM estimado desta sessão supera o histórico anterior (só quando já havia histórico). */
+export function newRecords(session: StrengthEntry[], history: Record<string, number>): string[] {
+  const out: string[] = [];
+  for (const e of session) {
+    const key = e.name.toLowerCase();
+    if (!(key in history)) continue;
+    let best = 0;
+    for (const x of e.sets) {
+      if (!x.done || !x.load_kg || !x.reps) continue;
+      best = Math.max(best, estimate1RM(x.load_kg, x.reps) ?? 0);
+    }
+    if (best > history[key]) out.push(e.name);
+  }
+  return out;
+}
+
+export const formatRest = (s: number | null | undefined): string =>
+  s == null ? '' : s >= 60 ? `${Math.floor(s / 60)}min${s % 60 ? String(s % 60).padStart(2, '0') : ''}` : `${s}s`;
+
+/** Texto curto do plano de um exercício: "4×8-12 · 40 kg · 1min30". */
+export const exerciseSummary = (e: Exercise): string =>
+  [`${e.sets}×${e.reps}`, e.load, e.rest_s != null ? `desc. ${formatRest(e.rest_s)}` : null].filter(Boolean).join(' · ');
+
+export const formatVolume = (kg: number): string => (kg >= 1000 ? `${(kg / 1000).toFixed(1).replace('.', ',')} t` : `${Math.round(kg)} kg`);
+
+const ex = (name: string, sets: number, reps: string, rest_s: number | null, load: string | null = null, notes: string | null = null): Exercise =>
+  ({ name, sets, reps, load, rest_s, notes });
+
+/** Modelos prontos para o professor ajustar (sugestões gerais, não prescrição individual). */
+export const STRENGTH_PRESETS: { id: string; label: string; exercises: Exercise[] }[] = [
+  {
+    id: 'corredor', label: 'Força para corredores (A)',
+    exercises: [
+      ex('Agachamento livre', 3, '8-10', 90), ex('Afundo / avanço', 3, '10', 60), ex('Stiff', 3, '10', 90),
+      ex('Elevação pélvica', 3, '12', 60), ex('Panturrilha em pé', 3, '15', 45), ex('Prancha', 3, '30s', 45),
+    ],
+  },
+  {
+    id: 'fullbody', label: 'Full body iniciante',
+    exercises: [
+      ex('Leg press 45°', 3, '12', 60), ex('Supino com halteres', 3, '12', 60), ex('Remada baixa', 3, '12', 60),
+      ex('Desenvolvimento com halteres', 2, '12', 60), ex('Cadeira flexora', 2, '12', 60), ex('Abdominal supra', 3, '15', 45),
+    ],
+  },
+  {
+    id: 'superiores', label: 'Superiores (peito, costas, braços)',
+    exercises: [
+      ex('Supino reto', 4, '8-10', 90), ex('Puxada frontal', 4, '8-10', 90), ex('Desenvolvimento com halteres', 3, '10', 75),
+      ex('Remada curvada', 3, '10', 75), ex('Rosca direta', 3, '12', 60), ex('Tríceps pulley', 3, '12', 60),
+    ],
+  },
+  {
+    id: 'inferiores', label: 'Inferiores (pernas e glúteos)',
+    exercises: [
+      ex('Agachamento livre', 4, '8-10', 120), ex('Leg press 45°', 3, '12', 90), ex('Mesa flexora', 3, '12', 60),
+      ex('Cadeira extensora', 3, '12', 60), ex('Elevação pélvica', 3, '12', 60), ex('Panturrilha sentado', 4, '15', 45),
+    ],
+  },
+];

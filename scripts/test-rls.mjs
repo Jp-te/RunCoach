@@ -56,12 +56,12 @@ await db.exec(`
   alter default privileges in schema public grant all on tables to anon, authenticated;
 `);
 
-for (const f of ['001_schema.sql', '002_functions_triggers.sql', '003_rls.sql', '004_training_plans.sql', '005_acesso_e_push.sql', '006_modalidades_gps.sql']) {
+for (const f of ['001_schema.sql', '002_functions_triggers.sql', '003_rls.sql', '004_training_plans.sql', '005_acesso_e_push.sql', '006_modalidades_gps.sql', '007_musculacao.sql']) {
   await db.exec(readFileSync(join(dir, f), 'utf8'));
   console.log('Aplicado', f);
 }
 // idempotência: reaplica tudo
-for (const f of ['001_schema.sql', '002_functions_triggers.sql', '003_rls.sql', '004_training_plans.sql', '005_acesso_e_push.sql', '006_modalidades_gps.sql']) {
+for (const f of ['001_schema.sql', '002_functions_triggers.sql', '003_rls.sql', '004_training_plans.sql', '005_acesso_e_push.sql', '006_modalidades_gps.sql', '007_musculacao.sql']) {
   await db.exec(readFileSync(join(dir, f), 'utf8'));
 }
 ok('migrations são idempotentes (rodaram 2x)');
@@ -241,6 +241,27 @@ await as(A2);
 await expectOk('A2 registra atividade GPS própria', `insert into public.workout_logs(professor_id,athlete_id,log_date,distance_m,time_s,sport,source,track) values ('${P1}','${AT2}',current_date,5000,1800,'corrida','gps','{"pts":[[1,2,0]]}')`);
 await expectError('A2 não registra GPS em nome de outro atleta', `insert into public.workout_logs(professor_id,athlete_id,log_date,sport,source) values ('${P1}','${AT1}',current_date,'corrida','gps')`);
 await expectError('fonte inválida é recusada', `insert into public.workout_logs(professor_id,athlete_id,log_date,source) values ('${P1}','${AT2}',current_date,'hack')`);
+
+console.log('\nMusculação');
+await as(P1);
+await expectOk('P1 cria treino de musculação com exercícios', `insert into public.workouts(professor_id,athlete_id,scheduled_date,name,sport,workout_type,exercises) values ('${P1}','${AT2}',current_date,'Peito e tríceps','forca','forca','[{"name":"Supino reto","sets":4,"reps":"8-12","load":"40 kg","rest_s":90}]')`);
+await expectError('exercícios precisam ser uma lista', `insert into public.workouts(professor_id,athlete_id,scheduled_date,name,exercises) values ('${P1}','${AT2}',current_date,'X','{"a":1}')`);
+await expectError('mais de 40 exercícios é recusado', `insert into public.workouts(professor_id,athlete_id,scheduled_date,name,exercises) select '${P1}','${AT2}',current_date,'X', jsonb_agg(jsonb_build_object('name','e'||g)) from generate_series(1,41) g`);
+await expectOk('assign_sheet leva os exercícios', `do $$ declare s uuid; begin
+  insert into public.sheets(professor_id,name,kind) values ('${P1}','Força A','personalizada') returning id into s;
+  insert into public.sheet_items(professor_id,sheet_id,day_offset,name,sport,exercises) values ('${P1}',s,0,'Pernas','forca','[{"name":"Agachamento","sets":5,"reps":"5","load":"60 kg"}]');
+  perform public.assign_sheet(s, array['${AT2}'::uuid], current_date + 60);
+end $$`);
+await expectRows('treino Pernas chegou com exercícios', `select 1 from public.workouts where name='Pernas' and exercises->0->>'name'='Agachamento'`, 1);
+await expectOk('copy_week leva os exercícios', `select public.copy_week('${AT2}', current_date + 60, current_date + 67)`);
+await expectRows('cópia mantém exercícios', `select 1 from public.workouts where name='Pernas' and scheduled_date = current_date + 67 and exercises is not null`, 1);
+await as(A2);
+await expectRows('A2 vê os exercícios do próprio treino', `select 1 from public.workouts where name='Peito e tríceps' and exercises->0->>'name'='Supino reto'`, 1);
+await expectOk('A2 registra séries de musculação', `insert into public.workout_logs(professor_id,athlete_id,log_date,sport,strength) values ('${P1}','${AT2}',current_date,'forca','[{"name":"Supino reto","sets":[{"reps":10,"load_kg":40,"done":true}]}]')`);
+await expectError('séries precisam ser uma lista', `insert into public.workout_logs(professor_id,athlete_id,log_date,strength) values ('${P1}','${AT2}',current_date,'{"x":1}')`);
+await expectError('A2 não registra séries em nome de outro atleta', `insert into public.workout_logs(professor_id,athlete_id,log_date,sport,strength) values ('${P1}','${AT1}',current_date,'forca','[]')`);
+await db.exec(`update public.workouts set exercises='[]' where name='Peito e tríceps'`);
+await expectRows('A2 não consegue alterar exercícios do treino', `select 1 from public.workouts where name='Peito e tríceps' and exercises->0->>'name'='Supino reto'`, 1);
 
 await db.exec('reset role');
 console.log(failures === 0 ? '\nTODOS OS TESTES PASSARAM' : `\n${failures} FALHA(S)`);

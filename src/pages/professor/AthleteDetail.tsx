@@ -14,6 +14,7 @@ import { experienceLabel, logStatusLabel } from '../../utils/constants';
 import type { Workout, WorkoutLog, ResultRow } from '../../types';
 import WorkoutForm from '../../components/WorkoutForm';
 import { WorkoutDetails } from '../../components/WorkoutCard';
+import { doneSets, formatVolume, volumeKg } from '../../utils/strength';
 import ResultForm from '../../components/ResultForm';
 import PlanPanel from '../../components/PlanPanel';
 import TafPanel from '../../components/TafPanel';
@@ -169,7 +170,20 @@ function TrainingTab({ athleteId, professorId }: { athleteId: string; professorI
                         </div>
                         {log && (
                           <div className="mt-2 rounded-lg bg-gray-50 p-2 text-sm dark:bg-gray-950">
+                            {log.strength?.length ? (
+                              <div>
+                                <p><b>Realizado:</b> {doneSets(log.strength)} séries{volumeKg(log.strength) > 0 ? ` • volume ${formatVolume(volumeKg(log.strength))}` : ''} • {formatDuration(log.time_s)}{log.rpe ? ` • esforço ${log.rpe}/10` : ''}</p>
+                                <ul className="mt-1 space-y-0.5">
+                                  {log.strength.map((e, i) => {
+                                    const plan = w.exercises?.find((x) => x.name.toLowerCase() === e.name.toLowerCase());
+                                    const ds = e.sets.filter((x) => x.done);
+                                    return <li key={i}><b>{e.name}</b>{plan ? <span className="text-gray-500"> (plano {plan.sets}×{plan.reps}{plan.load ? ` · ${plan.load}` : ''})</span> : null}: {ds.length ? ds.map((x) => `${x.load_kg != null ? String(x.load_kg).replace('.', ',') + ' kg' : 'corp.'}×${x.reps ?? '?'}`).join(' · ') : <span className="text-red-600">não feito</span>}</li>;
+                                  })}
+                                </ul>
+                              </div>
+                            ) : (
                             <p><b>Realizado:</b> {formatDistance(log.distance_m)} • {formatDuration(log.time_s)} • {formatPace(log.avg_pace_s)}{log.rpe ? ` • esforço ${log.rpe}/10` : ''}</p>
+                            )}
                             {w.distance_m != null && log.distance_m != null && (
                               <p className="text-gray-500">Diferença de distância: {log.distance_m - w.distance_m >= 0 ? '+' : ''}{formatDistance(Math.abs(log.distance_m - w.distance_m)).replace(/^/, log.distance_m - w.distance_m < 0 ? '−' : '')}</p>
                             )}

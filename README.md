@@ -15,6 +15,7 @@ React + TypeScript + Vite + Tailwind CSS • Supabase (PostgreSQL + Auth + RLS) 
 - Relatórios individuais com filtros de período e modalidade, gráficos, comparação entre períodos, % de conclusão, metas — **exportação em PDF**.
 - Módulo TAF: concursos/editais, testes, **índices mínimos informados por você** (nenhum índice oficial é embutido), metas individuais, painel por atleta e histórico.
 - **Importar plano de treino em PDF**: envie uma planilha em PDF (ex.: preparação TAF de 12 semanas); o app lê o arquivo no navegador, mostra uma tela de conferência e salva o plano completo (dados do aluno, avaliação e meta, rotina, zonas de ritmo, todas as semanas, academia A/B, controle dos simulados, regras). Opcionalmente agenda todos os treinos no calendário do atleta (corrida e academia, nos dias certos).
+- **Musculação**: o professor escolhe a atividade "Musculação / funcional" ao montar um treino (ou planilha) e lista os exercícios com séries, repetições (ex.: `10`, `8-12`, `30s`), carga e descanso, ou carrega um modelo pronto (força para corredores, full body, superiores, inferiores). O aluno abre o treino no celular, ajusta carga/repetições de cada série, marca ✓ (o cronômetro de descanso começa sozinho), e no fim vê tempo, séries, volume (carga × repetições) e recorde de 1RM estimado (fórmula de Epley). A última carga usada vem sugerida. O professor vê o que foi feito, série a série, ao lado do plano. O rascunho fica salvo no aparelho caso a página feche. Treinos de musculação entram em planilhas e na cópia de semana.
 - **Planos prontos** (estilo apps de corrida): do iniciante (0 → 30 min, corrida/caminhada) a 5 km, 10 km, meia e maratona; 3 níveis, 3–6 dias/semana, 6–24 semanas, com progressão do longão, semana de recuperação, polimento e prova. Com o tempo de 5 km do atleta, traz ritmos de referência. Pré-visualiza semana a semana e agenda direto nos Treinos de atletas/grupos. São **modelos genéricos** — ajuste a cada atleta.
 - **Várias modalidades**: corrida, caminhada, trilha, ciclismo, esteira, natação, remo, elíptico, força, ioga e outras (treinos, modelos e registros).
 - **Ferramentas**: previsão de provas (Riegel), zonas de ritmo e zonas de frequência cardíaca.
@@ -65,7 +66,7 @@ scripts/               test-rls.mjs (testa o SQL/RLS), generate-icons.mjs
 ## Testes e verificação
 
 ```bash
-npm test          # 99 testes unitários (formatação, TAF, relatórios, leitor de PDF e de OCR, planos prontos, GPS, previsões)
+npm test          # 108 testes unitários (formatação, TAF, relatórios, leitor de PDF e de OCR, planos prontos, GPS, previsões)
 npm run build     # typecheck + build
 # RLS/SQL num Postgres local (não toca no seu Supabase):
 npm i --no-save @electric-sql/pglite && node scripts/test-rls.mjs

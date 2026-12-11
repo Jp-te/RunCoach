@@ -16,9 +16,10 @@ Menu lateral esquerdo → **SQL Editor** → **New query** → cole o conteúdo 
 | 4 | `supabase/migrations/004_training_plans.sql` | Tabela dos planos importados de PDF (com RLS) |
 | 5 | `supabase/migrations/005_acesso_e_push.sql` | Atleta inativo sem acesso, exclusão completa de atleta, tabela de push |
 | 6 | `supabase/migrations/006_modalidades_gps.sql` | Modalidades (sport) e gravação por GPS nos registros |
+| 7 | `supabase/migrations/007_musculacao.sql` | Exercícios/séries de musculação (só adiciona colunas; não muda permissões) |
 | (opcional) | `supabase/seed_demo.sql` | Dados **fictícios** de exemplo (rode só depois de criar sua conta de professor) |
 
-> Já rodou 001–003 antes? Rode apenas o **004**, **005** e **006** (são independentes e seguros de repetir). **Rode a 006 ANTES de publicar a nova versão do app.**
+> Já rodou 001–003 antes? Rode apenas o **004**, **005**, **006** e **007** (são independentes e seguros de repetir). **Rode a 006 e a 007 ANTES de publicar a nova versão do app.**
 
 Cada um deve terminar com **"Success. No rows returned"**. Os scripts são idempotentes: se der erro no meio, corrija e rode de novo.
 

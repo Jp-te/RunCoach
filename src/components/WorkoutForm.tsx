@@ -1,5 +1,7 @@
 import { useState, type FormEvent } from 'react';
-import type { Modality, WorkoutFields, WorkoutTemplate } from '../types';
+import type { Exercise, Modality, WorkoutFields, WorkoutTemplate } from '../types';
+import ExerciseEditor from './ExerciseEditor';
+import { cleanExercises } from '../utils/strength';
 import { Button } from './ui/Button';
 import { Field } from './ui/Field';
 import { INTENSITIES, SPORTS, WORKOUT_TYPES } from '../utils/constants';
@@ -43,8 +45,10 @@ export default function WorkoutForm({
   const [mainPart, setMainPart] = useState(initial?.main_part ?? '');
   const [cooldown, setCooldown] = useState(initial?.cooldown ?? '');
   const [notes, setNotes] = useState(initial?.notes ?? '');
+  const [exercises, setExercises] = useState<Exercise[]>(initial?.exercises ?? []);
   const [date, setDate] = useState(initialDate);
   const [offset, setOffset] = useState(String(initialOffset + 1));
+  const strength = sport === 'forca';
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState('');
@@ -69,6 +73,7 @@ export default function WorkoutForm({
     setMainPart(t.main_part ?? '');
     setCooldown(t.cooldown ?? '');
     setNotes(t.notes ?? '');
+    setExercises(t.exercises ?? []);
   }
 
   function build(): { fields: WorkoutFields; dayOffset: number } | null {
@@ -85,6 +90,12 @@ export default function WorkoutForm({
     if (sets.trim() && setsN == null) errs.sets = 'Número inteiro.';
     const repsN = parseIntOrNull(reps);
     if (reps.trim() && repsN == null) errs.reps = 'Número inteiro.';
+    let exList: Exercise[] | null = null;
+    if (strength && exercises.length) {
+      const c = cleanExercises(exercises);
+      if ('error' in c) errs.exercises = c.error;
+      else exList = c.exercises;
+    }
     let dayOffset = 0;
     if (mode === 'date' && !date) errs.date = 'Informe a data.';
     if (mode === 'offset') {
@@ -113,6 +124,7 @@ export default function WorkoutForm({
         main_part: nz(mainPart),
         cooldown: nz(cooldown),
         notes: nz(notes),
+        exercises: exList,
       },
     };
   }
@@ -175,7 +187,7 @@ export default function WorkoutForm({
           </Field>
         )}
         <Field label="Atividade">
-          <select className="input" value={sport} onChange={(e) => setSport(e.target.value)}>
+          <select className="input" value={sport} onChange={(e) => { setSport(e.target.value); if (e.target.value === 'forca') setType('forca'); }}>
             {SPORTS.map((s) => (
               <option key={s.value} value={s.value}>{s.emoji} {s.label}</option>
             ))}
@@ -211,7 +223,7 @@ export default function WorkoutForm({
           </select>
         </Field>
 
-        <div>
+        {!strength && <div>
           <span className="label">Distância</span>
           <div className="flex gap-2">
             <input className="input" inputMode="decimal" value={dist} onChange={(e) => setDist(e.target.value)} aria-label="Distância" placeholder="5" />
@@ -221,24 +233,24 @@ export default function WorkoutForm({
             </select>
           </div>
           {errors.dist && <span role="alert" className="mt-1 block text-xs font-medium text-red-600">{errors.dist}</span>}
-        </div>
+        </div>}
         <Field label="Tempo previsto" error={errors.time} hint="mm:ss ou h:mm:ss">
           <input className="input" value={time} onChange={(e) => setTime(e.target.value)} placeholder="30:00" />
         </Field>
-        <Field label="Ritmo previsto (por km)" error={errors.pace} hint="Se vazio, é calculado pela distância e tempo.">
+        {!strength && <Field label="Ritmo previsto (por km)" error={errors.pace} hint="Se vazio, é calculado pela distância e tempo.">
           <input className="input" value={pace} onChange={(e) => setPace(e.target.value)} placeholder="5:30" />
-        </Field>
-        <div className="grid grid-cols-2 gap-3">
+        </Field>}
+        {strength ? <ExerciseEditor value={exercises} onChange={setExercises} error={errors.exercises} /> : <div className="grid grid-cols-2 gap-3">
           <Field label="Séries" error={errors.sets}>
             <input className="input" inputMode="numeric" value={sets} onChange={(e) => setSets(e.target.value)} />
           </Field>
           <Field label="Repetições" error={errors.reps}>
             <input className="input" inputMode="numeric" value={reps} onChange={(e) => setReps(e.target.value)} />
           </Field>
-        </div>
-        <Field label="Intervalos de recuperação" className="sm:col-span-2">
+        </div>}
+        {!strength && <Field label="Intervalos de recuperação" className="sm:col-span-2">
           <input className="input" value={rest} onChange={(e) => setRest(e.target.value)} placeholder="Ex.: 90 s trote entre os tiros" />
-        </Field>
+        </Field>}
         <Field label="Aquecimento" className="sm:col-span-2">
           <textarea className="input" rows={2} value={warmup} onChange={(e) => setWarmup(e.target.value)} />
         </Field>

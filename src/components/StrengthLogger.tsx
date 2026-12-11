@@ -1,0 +1,312 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { Check, ChevronLeft, Minus, Plus, SkipForward, Trophy } from 'lucide-react';
+import type { Exercise, LogStatus, StrengthEntry, WorkoutLog } from '../types';
+import type { LogInput } from '../services/training';
+import { Button } from './ui/Button';
+import { EXERCISE_NAMES, bestEstimates, doneSets, formatRest, formatVolume, lastLoads, newRecords, parseLoadKg, seedEntries, volumeKg } from '../utils/strength';
+import { formatDuration } from '../utils/format';
+
+interface UiSet { reps: string; load: string; done: boolean }
+interface UiEntry { name: string; sets: UiSet[]; planned?: Exercise }
+interface Draft { entries: UiEntry[]; startedAt: number; rpe: number | null; notes: string }
+
+interface Props {
+  workoutId: string | null;
+  title: string;
+  planned: Exercise[];
+  /** Registros anteriores do atleta (para sugerir a última carga e detectar recordes). */
+  history: Pick<WorkoutLog, 'id' | 'log_date' | 'strength'>[];
+  /** Registro existente (edição). */
+  initial?: WorkoutLog | null;
+  logDate: string;
+  onSave: (input: LogInput) => Promise<void>;
+  onClose: () => void;
+}
+
+const EFFORT = [
+  { v: 3, e: '😌', l: 'Leve' }, { v: 5, e: '🙂', l: 'Ok' }, { v: 7, e: '😤', l: 'Forte' }, { v: 9, e: '🥵', l: 'Muito' }, { v: 10, e: '💀', l: 'Máx' },
+];
+const draftKey = (id: string | null) => `runcoach-forca-v1:${id ?? 'avulso'}`;
+const fmtNum = (n: number | null) => (n == null ? '' : String(n).replace('.', ','));
+const toNum = (s: string): number | null => {
+  const n = Number(s.replace(',', '.').trim());
+  return s.trim() !== '' && Number.isFinite(n) && n >= 0 ? n : null;
+};
+
+function toUi(entries: StrengthEntry[], planned: Exercise[]): UiEntry[] {
+  return entries.map((e) => ({
+    name: e.name,
+    planned: planned.find((p) => p.name.toLowerCase() === e.name.toLowerCase()),
+    sets: e.sets.map((s) => ({ reps: s.reps != null ? String(s.reps) : '', load: fmtNum(s.load_kg), done: s.done })),
+  }));
+}
+function fromUi(entries: UiEntry[]): StrengthEntry[] {
+  return entries
+    .filter((e) => e.name.trim())
+    .map((e) => ({
+      name: e.name.trim(),
+      sets: e.sets.map((s) => ({ reps: s.reps.trim() ? Math.round(Number(s.reps)) || null : null, load_kg: toNum(s.load), done: s.done })),
+    }));
+}
+
+/** Registro de musculação em tela cheia: carga e repetições por série, descanso automático e resumo com recordes. */
+export default function StrengthLogger({ workoutId, title, planned, history, initial, logDate, onSave, onClose }: Props) {
+  const last = useMemo(() => lastLoads(history.filter((l) => l.id !== initial?.id)), [history, initial?.id]);
+  const prior = useMemo(() => bestEstimates(history.filter((l) => l.id !== initial?.id), logDate), [history, initial?.id, logDate]);
+
+  const [state, setState] = useState<Draft>(() => {
+    if (initial?.strength?.length) return { entries: toUi(initial.strength, planned), startedAt: Date.now() - (initial.time_s ?? 0) * 1000, rpe: initial.rpe, notes: initial.notes ?? '' };
+    try {
+      const raw = localStorage.getItem(draftKey(workoutId));
+      if (raw) {
+        const d = JSON.parse(raw) as Draft;
+        if (Array.isArray(d.entries) && d.entries.length) return { ...d, entries: d.entries.map((e) => ({ ...e, planned: planned.find((p) => p.name.toLowerCase() === e.name.toLowerCase()) })) };
+      }
+    } catch { /* sem rascunho */ }
+    return { entries: toUi(seedEntries(planned, last), planned), startedAt: Date.now(), rpe: null, notes: '' };
+  });
+  const { entries, rpe, notes } = state;
+  const setEntries = (fn: (e: UiEntry[]) => UiEntry[]) => setState((s) => ({ ...s, entries: fn(s.entries) }));
+
+  const [step, setStep] = useState<'work' | 'summary'>('work');
+  const [now, setNow] = useState(Date.now());
+  const [restEnd, setRestEnd] = useState<number | null>(null);
+  const [restTotal, setRestTotal] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [adding, setAdding] = useState('');
+  const saved = useRef(false);
+
+  // relógio + descanso
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 250);
+    return () => clearInterval(t);
+  }, []);
+  useEffect(() => {
+    if (restEnd != null && now >= restEnd) {
+      setRestEnd(null);
+      try { navigator.vibrate?.([250, 120, 250]); } catch { /* sem vibração */ }
+    }
+  }, [now, restEnd]);
+
+  // tela ligada enquanto treina
+  useEffect(() => {
+    type WL = { release: () => Promise<void> };
+    let lock: WL | null = null;
+    const nav = navigator as Navigator & { wakeLock?: { request: (t: 'screen') => Promise<WL> } };
+    nav.wakeLock?.request('screen').then((l) => (lock = l)).catch(() => undefined);
+    return () => void lock?.release().catch(() => undefined);
+  }, []);
+
+  // rascunho (sobrevive a fechar a página); não grava em edição de registro existente
+  useEffect(() => {
+    if (initial || saved.current) return;
+    try { localStorage.setItem(draftKey(workoutId), JSON.stringify({ ...state, entries: state.entries.map(({ planned: _p, ...e }) => e) })); } catch { /* cheio/bloqueado */ }
+  }, [state, initial, workoutId]);
+
+  const elapsed = Math.max(0, Math.floor((now - state.startedAt) / 1000));
+  const strengthNow = fromUi(entries);
+  const nDone = doneSets(strengthNow);
+  const nTotal = entries.reduce((n, e) => n + e.sets.length, 0);
+  const restLeft = restEnd != null ? Math.max(0, Math.ceil((restEnd - now) / 1000)) : 0;
+
+  function patchSet(ei: number, si: number, patch: Partial<UiSet>) {
+    setEntries((es) => es.map((e, i) => (i !== ei ? e : { ...e, sets: e.sets.map((s, j) => (j === si ? { ...s, ...patch } : s)) })));
+  }
+  function toggle(ei: number, si: number) {
+    const s = entries[ei].sets[si];
+    const becomingDone = !s.done;
+    // série marcada sem carga/reps: usa o que foi sugerido (plano ou última carga)
+    patchSet(ei, si, { done: becomingDone });
+    if (becomingDone) {
+      const rest = entries[ei].planned?.rest_s ?? 60;
+      if (rest > 0) { setRestTotal(rest); setRestEnd(Date.now() + rest * 1000); }
+      try { navigator.vibrate?.(30); } catch { /* sem vibração */ }
+    } else setRestEnd(null);
+  }
+  function addSet(ei: number) {
+    setEntries((es) => es.map((e, i) => {
+      if (i !== ei) return e;
+      const l = e.sets[e.sets.length - 1];
+      return { ...e, sets: [...e.sets, { reps: l?.reps ?? '', load: l?.load ?? '', done: false }] };
+    }));
+  }
+  function removeSet(ei: number) {
+    setEntries((es) => es.map((e, i) => (i !== ei || e.sets.length <= 1 ? e : { ...e, sets: e.sets.slice(0, -1) })));
+  }
+  function addExercise(name: string) {
+    const n = name.trim();
+    if (!n) return;
+    const load = last[n.toLowerCase()] ?? null;
+    setEntries((es) => [...es, { name: n.slice(0, 80), sets: Array.from({ length: 3 }, () => ({ reps: '10', load: fmtNum(load), done: false })) }]);
+    setAdding('');
+  }
+
+  function close() {
+    if (nDone > 0 && !initial && !window.confirm('Sair sem salvar? Suas séries ficam guardadas como rascunho neste aparelho.')) return;
+    onClose();
+  }
+
+  const records = step === 'summary' ? newRecords(strengthNow, prior) : [];
+  const volume = volumeKg(strengthNow);
+
+  async function save() {
+    setError('');
+    if (nDone === 0) { setError('Marque pelo menos uma série como feita.'); return; }
+    const status: LogStatus = nDone >= nTotal ? 'concluido' : 'parcial';
+    const finalList = fromUi(entries).map((e) => ({ ...e, sets: e.sets.filter((s) => s.done || s.reps != null || s.load_kg != null) }));
+    setBusy(true);
+    try {
+      await onSave({
+        log_date: logDate,
+        distance_m: null,
+        time_s: initial?.time_s ?? Math.max(60, elapsed),
+        avg_pace_s: null,
+        rpe: rpe,
+        notes: notes.trim() || null,
+        status,
+        sport: 'forca',
+        source: 'manual',
+        strength: finalList,
+      });
+      saved.current = true;
+      try { localStorage.removeItem(draftKey(workoutId)); } catch { /* ok */ }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Erro ao salvar.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const pct = nTotal ? Math.round((nDone / nTotal) * 100) : 0;
+
+  return createPortal(
+    <div className="fixed inset-0 z-[60] flex flex-col bg-gray-50 text-gray-900 dark:bg-gray-950 dark:text-gray-100" role="dialog" aria-modal="true" aria-label={`Registrar musculação: ${title}`}>
+      <header className="border-b border-gray-200 bg-white px-3 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] dark:border-gray-800 dark:bg-gray-900">
+        <div className="flex items-center gap-2">
+          <button className="rounded-xl p-2 hover:bg-gray-100 dark:hover:bg-gray-800" onClick={step === 'summary' ? () => setStep('work') : close} aria-label="Voltar"><ChevronLeft size={22} /></button>
+          <div className="min-w-0 flex-1">
+            <p className="truncate font-extrabold leading-tight">🏋️ {title}</p>
+            <p className="text-xs text-gray-500">{formatDuration(elapsed)} · {nDone}/{nTotal} séries</p>
+          </div>
+          {step === 'work' && <Button size="sm" onClick={() => setStep('summary')} disabled={nDone === 0}>Finalizar</Button>}
+        </div>
+        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-800" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Séries feitas"><div className="h-full rounded-full bg-brand-500 transition-all" style={{ width: `${pct}%` }} /></div>
+      </header>
+
+      {step === 'work' ? (
+        <div className="flex-1 space-y-4 overflow-y-auto p-3 pb-40">
+          {entries.length === 0 && <p className="rounded-2xl bg-white p-4 text-sm text-gray-600 dark:bg-gray-900 dark:text-gray-300">Seu professor não listou exercícios para este treino. Adicione os que você fez abaixo.</p>}
+          {entries.map((e, ei) => {
+            const allDone = e.sets.length > 0 && e.sets.every((s) => s.done);
+            const lastLoad = last[e.name.toLowerCase()];
+            return (
+              <section key={ei} className={`rounded-2xl border bg-white p-3 shadow-sm dark:bg-gray-900 ${allDone ? 'border-green-400 dark:border-green-700' : 'border-gray-200 dark:border-gray-800'}`}>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <h3 className="font-bold leading-tight">{allDone && <span className="mr-1 text-green-600">✓</span>}{e.name}</h3>
+                    {e.planned && <p className="text-xs text-gray-500">Plano: {e.planned.sets}×{e.planned.reps}{e.planned.load ? ` · ${e.planned.load}` : ''}{e.planned.rest_s != null ? ` · desc. ${formatRest(e.planned.rest_s)}` : ''}</p>}
+                    {e.planned?.notes && <p className="text-xs italic text-gray-500">{e.planned.notes}</p>}
+                    {lastLoad != null && <p className="text-xs text-sky-600 dark:text-sky-400">Última vez: {fmtNum(lastLoad)} kg</p>}
+                  </div>
+                </div>
+                <div className="mt-2 grid grid-cols-[2rem_1fr_1fr_3rem] items-center gap-x-2 gap-y-2 text-center">
+                  <span className="text-[11px] font-semibold uppercase text-gray-400">Sér.</span>
+                  <span className="text-[11px] font-semibold uppercase text-gray-400">Carga (kg)</span>
+                  <span className="text-[11px] font-semibold uppercase text-gray-400">Reps</span>
+                  <span aria-hidden />
+                  {e.sets.map((s, si) => (
+                    <div key={si} className="contents">
+                      <span className="text-sm font-bold text-gray-500">{si + 1}</span>
+                      <input className={`input text-center text-lg font-bold ${s.done ? 'opacity-60' : ''}`} inputMode="decimal" value={s.load} onChange={(ev) => patchSet(ei, si, { load: ev.target.value })} placeholder={e.planned && parseLoadKg(e.planned.load) == null ? 'corp.' : '—'} aria-label={`${e.name}, série ${si + 1}, carga em kg`} />
+                      <input className={`input text-center text-lg font-bold ${s.done ? 'opacity-60' : ''}`} inputMode="numeric" value={s.reps} onChange={(ev) => patchSet(ei, si, { reps: ev.target.value.replace(/\D/g, '') })} placeholder="—" aria-label={`${e.name}, série ${si + 1}, repetições`} />
+                      <button type="button" onClick={() => toggle(ei, si)} aria-pressed={s.done} aria-label={`Série ${si + 1} ${s.done ? 'feita' : 'não feita'}`}
+                        className={`flex h-12 w-12 items-center justify-center rounded-xl border-2 transition ${s.done ? 'border-green-500 bg-green-500 text-white' : 'border-gray-300 text-transparent hover:border-green-400 dark:border-gray-600'}`}>
+                        <Check size={22} strokeWidth={3} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-2 flex gap-2">
+                  <button type="button" className="flex min-h-[40px] flex-1 items-center justify-center gap-1 rounded-xl bg-gray-100 text-sm font-semibold dark:bg-gray-800" onClick={() => addSet(ei)}><Plus size={15} /> Série</button>
+                  <button type="button" className="flex min-h-[40px] items-center justify-center gap-1 rounded-xl bg-gray-100 px-4 text-sm font-semibold disabled:opacity-40 dark:bg-gray-800" onClick={() => removeSet(ei)} disabled={e.sets.length <= 1} aria-label="Remover última série"><Minus size={15} /></button>
+                </div>
+              </section>
+            );
+          })}
+
+          <div className="rounded-2xl border border-dashed border-gray-300 p-3 dark:border-gray-700">
+            <datalist id="strength-names">{EXERCISE_NAMES.map((n) => <option key={n} value={n} />)}</datalist>
+            <div className="flex gap-2">
+              <input className="input flex-1" list="strength-names" value={adding} onChange={(ev) => setAdding(ev.target.value)} placeholder="Adicionar exercício extra" aria-label="Nome do exercício extra" onKeyDown={(ev) => ev.key === 'Enter' && (ev.preventDefault(), addExercise(adding))} />
+              <Button variant="secondary" onClick={() => addExercise(adding)} disabled={!adding.trim()}><Plus size={16} /></Button>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="flex-1 space-y-4 overflow-y-auto p-4 pb-28">
+          <div className="rounded-3xl bg-gradient-to-br from-green-600 to-emerald-700 p-5 text-white shadow-lg">
+            <p className="text-xs font-semibold uppercase tracking-wider text-white/80">Resumo do treino</p>
+            <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+              <div><p className="text-2xl font-extrabold">{formatDuration(Math.max(60, elapsed))}</p><p className="text-xs text-white/80">tempo</p></div>
+              <div><p className="text-2xl font-extrabold">{nDone}</p><p className="text-xs text-white/80">séries</p></div>
+              <div><p className="text-2xl font-extrabold">{volume > 0 ? formatVolume(volume) : '—'}</p><p className="text-xs text-white/80">volume</p></div>
+            </div>
+            {nDone < nTotal && <p className="mt-3 rounded-xl bg-white/15 p-2 text-center text-sm">Você fez {nDone} de {nTotal} séries — será salvo como parcial.</p>}
+          </div>
+
+          {records.length > 0 && (
+            <div className="flex items-start gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-3 text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200">
+              <Trophy className="mt-0.5 shrink-0" size={20} />
+              <div className="text-sm"><p className="font-bold">Novo recorde estimado!</p><p>{records.join(', ')}</p><p className="mt-1 text-xs opacity-80">Comparado ao seu melhor 1RM estimado (fórmula de Epley) nos registros anteriores.</p></div>
+            </div>
+          )}
+
+          <section className="card p-3">
+            <h3 className="mb-2 font-bold">Séries feitas</h3>
+            <ul className="space-y-2 text-sm">
+              {strengthNow.map((e, i) => {
+                const ds = e.sets.filter((s) => s.done);
+                if (!ds.length) return null;
+                return <li key={i}><b>{e.name}</b><br /><span className="text-gray-600 dark:text-gray-400">{ds.map((s) => `${s.load_kg != null ? fmtNum(s.load_kg) + ' kg' : 'corp.'}×${s.reps ?? '?'}`).join(' · ')}</span></li>;
+              })}
+            </ul>
+          </section>
+
+          <section className="card p-3">
+            <h3 className="mb-2 font-bold">Como foi o esforço?</h3>
+            <div className="grid grid-cols-5 gap-2">
+              {EFFORT.map((x) => (
+                <button key={x.v} type="button" onClick={() => setState((s) => ({ ...s, rpe: x.v }))} aria-pressed={rpe === x.v}
+                  className={`flex min-h-[64px] flex-col items-center justify-center rounded-2xl border-2 text-xs font-semibold ${rpe === x.v ? 'border-brand-500 bg-brand-50 dark:bg-brand-900/30' : 'border-gray-200 dark:border-gray-700'}`}>
+                  <span className="text-2xl">{x.e}</span>{x.l}
+                </button>
+              ))}
+            </div>
+            <textarea className="input mt-3" rows={2} value={notes} onChange={(ev) => setState((s) => ({ ...s, notes: ev.target.value }))} placeholder="Observações (dor, carga fácil/difícil, ajustes…)" aria-label="Observações" />
+          </section>
+          {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950 dark:text-red-300">{error}</p>}
+        </div>
+      )}
+
+      {/* descanso */}
+      {step === 'work' && restEnd != null && (
+        <div className="fixed inset-x-3 bottom-[max(1rem,env(safe-area-inset-bottom))] z-[61] overflow-hidden rounded-2xl bg-gray-900 text-white shadow-2xl dark:bg-white dark:text-gray-900" role="timer" aria-live="off">
+          <div className="absolute inset-y-0 left-0 bg-brand-500/40" style={{ width: `${restTotal ? (100 * (restTotal - restLeft)) / restTotal : 0}%` }} />
+          <div className="relative flex items-center gap-3 px-4 py-3">
+            <div className="flex-1"><p className="text-xs font-semibold uppercase opacity-70">Descanso</p><p className="text-3xl font-extrabold tabular-nums">{formatDuration(restLeft)}</p></div>
+            <button type="button" className="rounded-xl bg-white/15 px-3 py-2 text-sm font-bold dark:bg-gray-900/10" onClick={() => { setRestEnd((r) => (r ?? Date.now()) + 15000); setRestTotal((t) => t + 15); }}>+15s</button>
+            <button type="button" className="flex items-center gap-1 rounded-xl bg-white px-3 py-2 text-sm font-bold text-gray-900 dark:bg-gray-900 dark:text-white" onClick={() => setRestEnd(null)}><SkipForward size={16} /> Pular</button>
+          </div>
+        </div>
+      )}
+      {step === 'summary' && (
+        <div className="fixed inset-x-0 bottom-0 z-[61] border-t border-gray-200 bg-white p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] dark:border-gray-800 dark:bg-gray-900">
+          <Button className="w-full" onClick={save} loading={busy}>Salvar treino</Button>
+        </div>
+      )}
+    </div>,
+    document.body
+  );
+}

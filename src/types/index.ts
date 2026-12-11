@@ -52,6 +52,26 @@ export interface GroupMember {
   athlete_id: string;
 }
 
+/** Exercício planejado pelo professor (musculação/funcional). reps é texto: "10", "8-12", "30s". */
+export interface Exercise {
+  name: string;
+  sets: number;
+  reps: string;
+  load: string | null;
+  rest_s: number | null;
+  notes: string | null;
+}
+/** Uma série feita pelo atleta. */
+export interface StrengthSet {
+  reps: number | null;
+  load_kg: number | null;
+  done: boolean;
+}
+export interface StrengthEntry {
+  name: string;
+  sets: StrengthSet[];
+}
+
 export interface WorkoutFields {
   name: string;
   sport: string;
@@ -68,6 +88,7 @@ export interface WorkoutFields {
   main_part: string | null;
   cooldown: string | null;
   notes: string | null;
+  exercises?: Exercise[] | null;
 }
 
 export interface Workout extends WorkoutFields {
@@ -114,6 +135,7 @@ export interface WorkoutLog {
   source?: 'manual' | 'gps';
   track?: import('./track').TrackData | null;
   elevation_gain_m?: number | null;
+  strength?: StrengthEntry[] | null;
 }
 
 export interface ResultRow {

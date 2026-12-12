@@ -9,7 +9,7 @@ import { logStatusLabel } from '../../utils/constants';
 import type { Workout, WorkoutLog } from '../../types';
 import LogForm from '../../components/LogForm';
 import StrengthLogger from '../../components/StrengthLogger';
-import { doneSets, formatVolume, volumeKg } from '../../utils/strength';
+import { doneSets, formatVolume, isStrengthWorkout, volumeKg, workoutExercises } from '../../utils/strength';
 import NoAthleteRecord from '../../components/NoAthleteRecord';
 import { WorkoutDetails } from '../../components/WorkoutCard';
 import { Button } from '../../components/ui/Button';
@@ -97,12 +97,12 @@ export default function MyWorkouts() {
         )}
       </Section>
 
-      {logging && (logging.w.sport === 'forca' || (logging.w.exercises?.length ?? 0) > 0 || (logging.log?.strength?.length ?? 0) > 0) && (
-        <StrengthLogger key={logging.w.id} workoutId={logging.w.id} title={logging.w.name} planned={logging.w.exercises ?? []}
+      {logging && (isStrengthWorkout(logging.w) || (logging.log?.strength?.length ?? 0) > 0) && (
+        <StrengthLogger key={logging.w.id} workoutId={logging.w.id} title={logging.w.name} planned={workoutExercises(logging.w).exercises}
           history={data.history} initial={logging.log} logDate={logging.log?.log_date ?? logging.w.scheduled_date} onClose={() => setLogging(null)}
           onSave={async (input) => { await saveLog(athlete.professor_id, athlete.id, logging.w.id, input, logging.log?.id); toast.success('Registro salvo.'); setLogging(null); await reload(); }} />
       )}
-      <Modal open={logging !== null && !(logging.w.sport === 'forca' || (logging.w.exercises?.length ?? 0) > 0 || (logging.log?.strength?.length ?? 0) > 0)} title={logging ? `Registrar: ${logging.w.name}` : ''} onClose={() => setLogging(null)}>
+      <Modal open={logging !== null && !(isStrengthWorkout(logging.w) || (logging.log?.strength?.length ?? 0) > 0)} title={logging ? `Registrar: ${logging.w.name}` : ''} onClose={() => setLogging(null)}>
         {logging && <LogForm key={logging.w.id} initial={logging.log} defaultDate={logging.w.scheduled_date} plannedDistanceM={logging.w.distance_m} onCancel={() => setLogging(null)}
           onSubmit={async (input) => { await saveLog(athlete.professor_id, athlete.id, logging.w.id, input, logging.log?.id); toast.success('Registro salvo.'); setLogging(null); await reload(); }} />}
       </Modal>

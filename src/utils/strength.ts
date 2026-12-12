@@ -176,3 +176,69 @@ export const STRENGTH_PRESETS: { id: string; label: string; exercises: Exercise[
     ],
   },
 ];
+
+/* ---------- treinos de força escritos em texto (ex.: importados de PDF) ---------- */
+
+const LINE_RE = /^\s*(?:\d+\s*[.)\-–]\s*)?(.+?)\s*:\s*(\d{1,2})\s*[x×]\s*(\d{1,3}(?:\s*[-–]\s*\d{1,3})?)\s*(reps?|repetições|repeticoes|seg|segundos|s|min)?\b\s*(.*)$/i;
+
+/** Intervalo de descanso citado no texto ("Descanso de 60–90s"). */
+export function restFromText(...texts: (string | null | undefined)[]): { label: string; seconds: number } | null {
+  for (const t of texts) {
+    const m = t?.match(/descanso[^\d\n]{0,20}(\d{1,3})(?:\s*[–-]\s*(\d{1,3}))?\s*(s|seg|segundos|min)\b/i);
+    if (m) {
+      const unit = m[3].toLowerCase() === 'min' ? 60 : 1;
+      const a = Number(m[1]) * unit;
+      const b = m[2] ? Number(m[2]) * unit : null;
+      const fmt = (n: number) => (n >= 60 && n % 60 === 0 ? `${n / 60}min` : `${n}s`);
+      const label = b ? (unit === 60 ? `${m[1]}–${m[2]}min` : `${a}–${b}s`) : fmt(a);
+      return { label, seconds: a };
+    }
+  }
+  return null;
+}
+
+/** Converte linhas como "1. Agachamento: 3x 10 reps (cadência controlada)" em exercícios. Linhas não reconhecidas voltam em `rest`. */
+export function parseExercisesText(text: string | null | undefined, defaultRestS: number | null = null): { exercises: Exercise[]; rest: string[] } {
+  const exercises: Exercise[] = [];
+  const rest: string[] = [];
+  for (const raw of (text ?? '').split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line) continue;
+    const m = line.match(LINE_RE);
+    if (!m) { rest.push(line); continue; }
+    const unit = (m[4] ?? '').toLowerCase();
+    const isTime = unit.startsWith('seg') || unit === 's' || unit === 'min';
+    const reps = m[3].replace(/\s+/g, '') + (isTime ? (unit === 'min' ? 'min' : 's') : '');
+    const note = m[5].replace(/^[(/\s]+|[)\s]+$/g, '').trim();
+    exercises.push({ name: m[1].trim().slice(0, 80), sets: Number(m[2]), reps, load: null, rest_s: defaultRestS, notes: note || null });
+  }
+  return { exercises, rest };
+}
+
+interface StrengthLike {
+  sport?: string | null; workout_type?: string | null; exercises?: Exercise[] | null;
+  main_part?: string | null; notes?: string | null; rest?: string | null;
+}
+
+export const isStrengthWorkout = (w: StrengthLike): boolean =>
+  w.sport === 'forca' || w.workout_type === 'forca' || (w.exercises?.length ?? 0) > 0;
+
+/** Exercícios do treino: os estruturados, ou os lidos do texto da parte principal (só em treinos de força). */
+export function workoutExercises(w: StrengthLike): { exercises: Exercise[]; extra: string[]; rest: { label: string; seconds: number } | null; parsed: boolean } {
+  const rest = restFromText(w.rest, w.notes, w.main_part);
+  if (w.exercises?.length) return { exercises: w.exercises, extra: [], rest, parsed: false };
+  if (!isStrengthWorkout(w)) return { exercises: [], extra: [], rest, parsed: false };
+  const p = parseExercisesText(w.main_part, rest?.seconds ?? null);
+  return p.exercises.length ? { exercises: p.exercises, extra: p.rest, rest, parsed: true } : { exercises: [], extra: [], rest, parsed: false };
+}
+
+/** Emoji do grupo muscular, só para deixar a lista mais fácil de bater o olho. */
+export function exerciseEmoji(name: string): string {
+  const n = name.toLowerCase();
+  if (/prancha|abdom|core|perdigu|dead bug|russian/.test(n)) return '🧘';
+  if (/agach|leg|avan[çc]o|afundo|stiff|terra|panturr|g[eê]meos|tibial|extensora|flexora|abdutora|adutora|p[eé]lvica|step|salto|skipping/.test(n)) return '🦵';
+  if (/supino|flex[aã]o|peito|crucifixo|crossover|tr[ií]ceps/.test(n)) return '💪';
+  if (/remada|puxada|barra fixa|pulldown|costas|rosca|b[ií]ceps/.test(n)) return '🏋️';
+  if (/desenvolv|eleva[çc][aã]o lateral|eleva[çc][aã]o frontal|ombro|encolh/.test(n)) return '🙌';
+  return '🏋️';
+}

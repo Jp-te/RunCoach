@@ -54,3 +54,50 @@ describe('musculação', () => {
     expect(newRecords([entry('Remada', [[8, 50, true]])], prior)).toEqual([]); // sem histórico: não é "recorde"
   });
 });
+
+import { exerciseEmoji, isStrengthWorkout, parseExercisesText, restFromText, workoutExercises } from './strength';
+
+const MAIN = `1. Agachamento Livre ou Guiado: 3x 10 reps (cadência controlada)
+2. Levantamento Terra Romeno / Stiff: 3x 10 reps
+3. Avanço (Passada) com Halteres: 3x 10 cada perna
+4. Panturrilha em Pé (Gêmeos): 4x 15 reps
+5. Tibial Anterior (elevação ponta dos pés): 3x 15 reps
+6. Prancha Abdominal + Perdigueiro: 3x 40 seg / 3x 10 cada lado`;
+const NOTES = `ACADEMIA — FORÇA E POTÊNCIA (TERÇA E QUINTA)
+Força Base e Prevenção
+Obs. Academia: Descanso de 60–90s entre séries. Nas semanas de simulado (04, 08 e 12), reduzir pela metade as séries.`;
+
+describe('treino de força em texto (PDF)', () => {
+  it('lê o descanso do texto', () => {
+    expect(restFromText(NOTES)).toEqual({ label: '60–90s', seconds: 60 });
+    expect(restFromText('Descanso 2 min')).toEqual({ label: '2min', seconds: 120 });
+    expect(restFromText('sem informação')).toBeNull();
+  });
+  it('transforma as linhas em exercícios', () => {
+    const { exercises, rest } = parseExercisesText(MAIN, 60);
+    expect(exercises).toHaveLength(6);
+    expect(rest).toEqual([]);
+    expect(exercises[0]).toMatchObject({ name: 'Agachamento Livre ou Guiado', sets: 3, reps: '10', notes: 'cadência controlada', rest_s: 60 });
+    expect(exercises[2]).toMatchObject({ sets: 3, reps: '10', notes: 'cada perna' });
+    expect(exercises[3]).toMatchObject({ name: 'Panturrilha em Pé (Gêmeos)', sets: 4, reps: '15' });
+    expect(exercises[5]).toMatchObject({ sets: 3, reps: '40s' });
+    expect(exercises[5].notes).toBe('3x 10 cada lado');
+  });
+  it('guarda linhas que não são exercício', () => {
+    const { exercises, rest } = parseExercisesText('Aquecer 5 min\n1. Supino: 4x 8-10', null);
+    expect(exercises).toHaveLength(1);
+    expect(exercises[0].reps).toBe('8-10');
+    expect(rest).toEqual(['Aquecer 5 min']);
+  });
+  it('só interpreta texto em treinos de força', () => {
+    const w = { workout_type: 'forca', main_part: MAIN, notes: NOTES };
+    expect(isStrengthWorkout(w)).toBe(true);
+    expect(workoutExercises(w).exercises).toHaveLength(6);
+    expect(workoutExercises({ workout_type: 'longo', main_part: MAIN }).exercises).toHaveLength(0);
+  });
+  it('escolhe um emoji por exercício', () => {
+    expect(exerciseEmoji('Prancha Abdominal')).toBe('🧘');
+    expect(exerciseEmoji('Agachamento')).toBe('🦵');
+    expect(exerciseEmoji('Supino reto')).toBe('💪');
+  });
+});

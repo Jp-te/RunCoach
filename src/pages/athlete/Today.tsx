@@ -12,7 +12,7 @@ import { sportOf, workoutTypeLabel } from '../../utils/constants';
 import type { Workout, WorkoutLog } from '../../types';
 import LogForm from '../../components/LogForm';
 import StrengthLogger from '../../components/StrengthLogger';
-import { doneSets, formatVolume, volumeKg } from '../../utils/strength';
+import { doneSets, formatVolume, isStrengthWorkout, volumeKg, workoutExercises } from '../../utils/strength';
 import NoAthleteRecord from '../../components/NoAthleteRecord';
 import { WorkoutDetails } from '../../components/WorkoutCard';
 import { Button } from '../../components/ui/Button';
@@ -67,7 +67,7 @@ export default function Today() {
     if (w.exercises?.length) c.push(`${w.exercises.length} exercícios`);
     return c;
   };
-  const isStrength = (w: Workout) => w.sport === 'forca' || (w.exercises?.length ?? 0) > 0;
+  const isStrength = (w: Workout) => isStrengthWorkout(w);
   const statusOf = (w: Workout) => {
     const l = logOf(w);
     return !l ? 'pendente' : l.status === 'nao_realizado' ? 'falhou' : 'feito';
@@ -133,7 +133,7 @@ export default function Today() {
             {statusOf(w) === 'feito' ? (
               <Button size="sm" variant="secondary" onClick={() => setLogging({ w, log: logOf(w) })}><Pencil size={14} /> Editar registro</Button>
             ) : (
-              <Button className="w-full sm:w-auto" onClick={() => setLogging({ w, log: null })}><CheckCircle2 size={16} /> Registrar este treino</Button>
+              <Button className="w-full sm:w-auto" onClick={() => setLogging({ w, log: null })}>{isStrengthWorkout(w) ? <>🏋️ Iniciar treino</> : <><CheckCircle2 size={16} /> Registrar este treino</>}</Button>
             )}
           </div>
         )}
@@ -224,7 +224,7 @@ export default function Today() {
       )}
 
       {logging && (logging.forca || (logging.w && isStrength(logging.w)) || (logging.log?.strength?.length ?? 0) > 0) && (
-        <StrengthLogger key={logging.log?.id ?? logging.w?.id ?? 'avulso'} workoutId={logging.w?.id ?? null} title={logging.w?.name ?? 'Musculação'} planned={logging.w?.exercises ?? []}
+        <StrengthLogger key={logging.log?.id ?? logging.w?.id ?? 'avulso'} workoutId={logging.w?.id ?? null} title={logging.w?.name ?? 'Musculação'} planned={logging.w ? workoutExercises(logging.w).exercises : []}
           history={data.strengthHist} initial={logging.log} logDate={logging.log?.log_date ?? (logging.w && logging.w.scheduled_date <= today ? logging.w.scheduled_date : today)}
           onClose={() => setLogging(null)}
           onSave={async (input) => {

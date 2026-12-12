@@ -1,7 +1,8 @@
 import type { Modality, WorkoutFields } from '../types';
 import { Badge } from './ui/Misc';
 import { intensityLabel, sportOf, workoutTypeLabel } from '../utils/constants';
-import { exerciseSummary } from '../utils/strength';
+import StrengthPlan from './StrengthPlan';
+import { workoutExercises } from '../utils/strength';
 import { formatDistance, formatDuration, formatPace } from '../utils/format';
 
 /** Detalhes de um treino planejado (usado por professor e atleta). */
@@ -11,15 +12,17 @@ export function WorkoutDetails({ w, modalities }: { w: WorkoutFields; modalities
   if (w.distance_m != null) facts.push(['Distância', formatDistance(w.distance_m)]);
   if (w.planned_time_s != null) facts.push(['Tempo', formatDuration(w.planned_time_s)]);
   if (w.planned_pace_s != null) facts.push(['Ritmo', formatPace(w.planned_pace_s)]);
-  if (w.sets != null) facts.push(['Séries', String(w.sets)]);
-  if (w.reps != null) facts.push(['Repetições', String(w.reps)]);
-  if (w.rest) facts.push(['Intervalo', w.rest]);
+  if (w.sets != null && !workoutExercises(w).exercises.length) facts.push(['Séries', String(w.sets)]);
+  if (w.reps != null && !workoutExercises(w).exercises.length) facts.push(['Repetições', String(w.reps)]);
+  if (w.rest && !workoutExercises(w).exercises.length) facts.push(['Intervalo', w.rest]);
 
+  const plan = workoutExercises(w);
+  const rich = plan.exercises.length > 0;
   const blocks: [string, string | null][] = [
     ['Aquecimento', w.warmup],
-    ['Parte principal', w.main_part],
+    ...(rich ? [] : ([['Parte principal', w.main_part]] as [string, string | null][])),
     ['Desaquecimento', w.cooldown],
-    ['Orientações', w.notes],
+    ...(rich ? [] : ([['Orientações', w.notes]] as [string, string | null][])),
   ];
 
   return (
@@ -40,22 +43,8 @@ export function WorkoutDetails({ w, modalities }: { w: WorkoutFields; modalities
           ))}
         </dl>
       )}
-      {w.exercises && w.exercises.length > 0 && (
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Exercícios</p>
-          <ol className="mt-1 space-y-1.5">
-            {w.exercises.map((e, i) => (
-              <li key={i} className="flex gap-2 rounded-xl bg-gray-50 p-2.5 dark:bg-gray-800/60">
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-100 text-xs font-bold text-brand-700 dark:bg-brand-900/40 dark:text-brand-300">{i + 1}</span>
-                <span className="min-w-0">
-                  <span className="block font-semibold">{e.name}</span>
-                  <span className="block text-gray-600 dark:text-gray-400">{exerciseSummary(e)}</span>
-                  {e.notes && <span className="block text-xs italic text-gray-500">{e.notes}</span>}
-                </span>
-              </li>
-            ))}
-          </ol>
-        </div>
+      {plan.exercises.length > 0 && (
+        <StrengthPlan exercises={plan.exercises} restLabel={plan.rest?.label} extra={plan.extra} guidance={w.notes} original={plan.parsed ? w.main_part : null} />
       )}
       {blocks
         .filter(([, v]) => v)

@@ -2,6 +2,7 @@ import type { Modality, WorkoutFields } from '../types';
 import { Badge } from './ui/Misc';
 import { intensityLabel, sportOf, workoutTypeLabel } from '../utils/constants';
 import StrengthPlan from './StrengthPlan';
+import RunPlan from './RunPlan';
 import { workoutExercises } from '../utils/strength';
 import { formatDistance, formatDuration, formatPace } from '../utils/format';
 
@@ -18,11 +19,12 @@ export function WorkoutDetails({ w, modalities }: { w: WorkoutFields; modalities
 
   const plan = workoutExercises(w);
   const rich = plan.exercises.length > 0;
+  const runRich = !rich && (w.main_part || w.warmup || w.cooldown) && !(w.sets != null || w.reps != null);
   const blocks: [string, string | null][] = [
-    ['Aquecimento', w.warmup],
-    ...(rich ? [] : ([['Parte principal', w.main_part]] as [string, string | null][])),
-    ['Desaquecimento', w.cooldown],
-    ...(rich ? [] : ([['Orientações', w.notes]] as [string, string | null][])),
+    ...(runRich ? [] : ([['Aquecimento', w.warmup]] as [string, string | null][])),
+    ...(rich || runRich ? [] : ([['Parte principal', w.main_part]] as [string, string | null][])),
+    ...(runRich ? [] : ([['Desaquecimento', w.cooldown]] as [string, string | null][])),
+    ...(rich || runRich ? [] : ([['Orientações', w.notes]] as [string, string | null][])),
   ];
 
   return (
@@ -33,7 +35,8 @@ export function WorkoutDetails({ w, modalities }: { w: WorkoutFields; modalities
         {mod && <Badge tone="blue">{mod}</Badge>}
         {w.intensity && <Badge tone="gray">Intensidade: {intensityLabel(w.intensity)}</Badge>}
       </div>
-      {facts.length > 0 && (
+      {runRich && <RunPlan w={w} />}
+      {facts.length > 0 && !runRich && (
         <dl className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3">
           {facts.map(([k, v]) => (
             <div key={k}>

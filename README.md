@@ -66,7 +66,7 @@ scripts/               test-rls.mjs (testa o SQL/RLS), generate-icons.mjs
 ## Testes e verificação
 
 ```bash
-npm test          # 113 testes unitários (formatação, TAF, relatórios, leitor de PDF e de OCR, planos prontos, GPS, previsões)
+npm test          # 116 testes unitários (formatação, TAF, relatórios, leitor de PDF e de OCR, planos prontos, GPS, previsões)
 npm run build     # typecheck + build
 # RLS/SQL num Postgres local (não toca no seu Supabase):
 npm i --no-save @electric-sql/pglite && node scripts/test-rls.mjs

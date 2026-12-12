@@ -133,7 +133,10 @@ export default function Today() {
             {statusOf(w) === 'feito' ? (
               <Button size="sm" variant="secondary" onClick={() => setLogging({ w, log: logOf(w) })}><Pencil size={14} /> Editar registro</Button>
             ) : (
-              <Button className="w-full sm:w-auto" onClick={() => setLogging({ w, log: null })}>{isStrengthWorkout(w) ? <>🏋️ Iniciar treino</> : <><CheckCircle2 size={16} /> Registrar este treino</>}</Button>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                {!isStrengthWorkout(w) && sportOf(w.sport).gps && <Link to="/atleta/gravar" className="btn btn-primary w-full sm:w-auto"><Radio size={16} /> Gravar com GPS</Link>}
+                <Button className="w-full sm:w-auto" variant={!isStrengthWorkout(w) && sportOf(w.sport).gps ? 'secondary' : 'primary'} onClick={() => setLogging({ w, log: null })}>{isStrengthWorkout(w) ? <>🏋️ Iniciar treino</> : <><CheckCircle2 size={16} /> Já fiz, registrar</>}</Button>
+              </div>
             )}
           </div>
         )}

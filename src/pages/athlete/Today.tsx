@@ -97,7 +97,7 @@ export default function Today() {
             <div className="mt-4"><button className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-white px-4 text-base font-extrabold text-brand-700 shadow" onClick={() => setLogging({ w, log: null })}>🏋️ Iniciar treino</button></div>
           ) : (
           <div className="mt-4 grid gap-2 sm:grid-cols-2">
-            <Link to="/atleta/gravar" className="flex min-h-[52px] items-center justify-center gap-2 rounded-2xl bg-white px-4 text-base font-extrabold text-brand-700 shadow"><Radio size={20} /> Gravar com GPS</Link>
+            <Link to={`/atleta/gravar?treino=${w.id}`} className="flex min-h-[52px] items-center justify-center gap-2 rounded-2xl bg-white px-4 text-base font-extrabold text-brand-700 shadow"><Radio size={20} /> Gravar com GPS</Link>
             <button className="flex min-h-[52px] items-center justify-center gap-2 rounded-2xl bg-white/20 px-4 text-base font-bold" onClick={() => setLogging({ w, log: null })}><CheckCircle2 size={20} /> Já fiz, registrar</button>
           </div>
           )
@@ -134,7 +134,7 @@ export default function Today() {
               <Button size="sm" variant="secondary" onClick={() => setLogging({ w, log: logOf(w) })}><Pencil size={14} /> Editar registro</Button>
             ) : (
               <div className="flex flex-col gap-2 sm:flex-row">
-                {!isStrengthWorkout(w) && sportOf(w.sport).gps && <Link to="/atleta/gravar" className="btn btn-primary w-full sm:w-auto"><Radio size={16} /> Gravar com GPS</Link>}
+                {!isStrengthWorkout(w) && sportOf(w.sport).gps && <Link to={`/atleta/gravar?treino=${w.id}`} className="btn btn-primary w-full sm:w-auto"><Radio size={16} /> Gravar com GPS</Link>}
                 <Button className="w-full sm:w-auto" variant={!isStrengthWorkout(w) && sportOf(w.sport).gps ? 'secondary' : 'primary'} onClick={() => setLogging({ w, log: null })}>{isStrengthWorkout(w) ? <>🏋️ Iniciar treino</> : <><CheckCircle2 size={16} /> Já fiz, registrar</>}</Button>
               </div>
             )}

@@ -5,6 +5,9 @@ import { useAsync } from '../../hooks/useAsync';
 import { listWorkouts, saveLog } from '../../services/training';
 import { errorMessage } from '../../services/db';
 import { SPORTS, workoutTypeLabel } from '../../utils/constants';
+import { isStrengthWorkout } from '../../utils/strength';
+import RunGuide from '../../components/RunGuide';
+import RunPlan from '../../components/RunPlan';
 import { BIKE, FOOT, addPoint, avgPaceS, breakSegment, currentPaceS, initTrack, routeToSvg, toTrackData, type TrackState } from '../../utils/geo';
 import { addDays, formatDistance, formatDuration, formatPace, todayISO } from '../../utils/format';
 import { Button } from '../../components/ui/Button';
@@ -43,9 +46,10 @@ export default function Recorder() {
   const { athlete } = useMe();
   const toast = useToast();
   const today = todayISO();
+  const wanted = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('treino') ?? '';
   const { data, loading, error, reload } = useAsync(async () => {
     if (!athlete) return null;
-    return listWorkouts({ athleteId: athlete.id, from: addDays(today, -1), to: addDays(today, 1) });
+    return listWorkouts({ athleteId: athlete.id, from: addDays(today, -7), to: addDays(today, 1) });
   }, [athlete?.id]);
 
   const [phase, setPhase] = useState<Phase>('idle');
@@ -191,9 +195,13 @@ export default function Recorder() {
   const dist = track.distance_m;
   const avg = avgPaceS(track);
   const cur = phase === 'recording' ? currentPaceS(track) : null;
-  const planned = (data ?? []).filter((w) => w.sport === 'corrida' || w.sport === sport || !w.sport);
+  const planned = (data ?? []).filter((w) => !isStrengthWorkout(w) && (w.sport === 'corrida' || w.sport === sport || !w.sport) && (w.id === wanted || (w.scheduled_date >= addDays(todayISO(), -1) && w.scheduled_date <= addDays(todayISO(), 1))));
+  const chosen = workoutId === 'none' ? '' : workoutId || (planned.find((w) => w.id === wanted) ?? planned.find((w) => w.scheduled_date === todayISO()) ?? null)?.id || '';
+  const wk = planned.find((w) => w.id === chosen) ?? null;
 
   function start() {
+    setWorkoutId(chosen || 'none');
+    workoutRef.current = chosen;
     stRef.current = initTrack();
     setTrack(stRef.current);
     startedAt.current = Date.now();
@@ -210,7 +218,7 @@ export default function Recorder() {
     if (!r) return;
     stRef.current = breakSegment(r.state);
     setTrack(stRef.current);
-    setSport(r.sport); setWorkoutId(r.workoutId);
+    setSport(r.sport); setWorkoutId(r.workoutId || 'none'); workoutRef.current = r.workoutId;
     startedAt.current = r.startedAt;
     pausedMs.current = r.pausedMs + (Date.now() - r.savedAt); // o tempo com a página fechada conta como pausa
     pauseStart.current = Date.now();
@@ -235,7 +243,7 @@ export default function Recorder() {
     stopWatch(); unlock();
     if (phase === 'paused') pausedMs.current += Date.now() - pauseStart.current;
     try {
-      localStorage.setItem(KEY, JSON.stringify({ athleteId: athlete?.id, sport, workoutId, state: stRef.current, startedAt: startedAt.current, pausedMs: pausedMs.current, savedAt: Date.now() }));
+      localStorage.setItem(KEY, JSON.stringify({ athleteId: athlete?.id, sport, workoutId: workoutRef.current, state: stRef.current, startedAt: startedAt.current, pausedMs: pausedMs.current, savedAt: Date.now() }));
     } catch { /* ignora */ }
     if (voice) speak('Atividade finalizada.');
     setPhase('done');
@@ -251,7 +259,7 @@ export default function Recorder() {
     try {
       const s = stRef.current;
       const time = Math.round(s.moving_s);
-      await saveLog(athlete.professor_id, athlete.id, workoutId || null, {
+      await saveLog(athlete.professor_id, athlete.id, workoutRef.current || null, {
         log_date: todayISO(),
         distance_m: Math.round(s.distance_m),
         time_s: time || null,
@@ -277,7 +285,7 @@ export default function Recorder() {
   const td = phase === 'done' ? toTrackData(stRef.current) : null;
   const tooShort = stRef.current.distance_m < 100;
 
-  const target = planned.find((w) => w.id === workoutId)?.distance_m ?? null;
+  const target = wk?.distance_m ?? null;
   const kmFrac = (dist % 1000) / 1000;
   const progress = target ? Math.min(1, dist / target) : kmFrac;
   const R = 112, C = 2 * Math.PI * R;
@@ -343,9 +351,9 @@ export default function Recorder() {
             <div>
               <p className="mb-2 text-sm font-bold">Qual treino você vai fazer?</p>
               <div className="flex gap-2 overflow-x-auto pb-1">
-                <button onClick={() => setWorkoutId('')} className={`shrink-0 rounded-2xl border-2 px-4 py-2.5 text-sm font-bold ${workoutId === '' ? 'border-brand-500 bg-brand-50 text-brand-700 dark:bg-brand-900/30' : 'border-gray-200 dark:border-gray-800'}`}>Livre</button>
+                <button onClick={() => setWorkoutId('none')} className={`shrink-0 rounded-2xl border-2 px-4 py-2.5 text-sm font-bold ${chosen === '' ? 'border-brand-500 bg-brand-50 text-brand-700 dark:bg-brand-900/30' : 'border-gray-200 dark:border-gray-800'}`}>Livre</button>
                 {planned.map((w) => (
-                  <button key={w.id} onClick={() => setWorkoutId(w.id)} className={`shrink-0 rounded-2xl border-2 px-4 py-2.5 text-left text-sm ${workoutId === w.id ? 'border-brand-500 bg-brand-50 text-brand-700 dark:bg-brand-900/30' : 'border-gray-200 dark:border-gray-800'}`}>
+                  <button key={w.id} onClick={() => setWorkoutId(w.id)} className={`shrink-0 rounded-2xl border-2 px-4 py-2.5 text-left text-sm ${chosen === w.id ? 'border-brand-500 bg-brand-50 text-brand-700 dark:bg-brand-900/30' : 'border-gray-200 dark:border-gray-800'}`}>
                     <span className="block font-bold">{w.name}</span>
                     <span className="block text-xs text-gray-500">{w.distance_m ? formatDistance(w.distance_m) : workoutTypeLabel(w.workout_type)}</span>
                   </button>
@@ -353,6 +361,8 @@ export default function Recorder() {
               </div>
             </div>
           )}
+
+          {wk && <div className="card p-3"><p className="mb-2 text-sm font-bold">📋 O que fazer hoje</p><RunPlan w={wk} /></div>}
 
           <label className="card flex cursor-pointer items-center justify-between gap-3 p-4">
             <span><span className="block font-bold">Treinador por voz</span><span className="text-xs text-gray-500">Avisa o tempo e o ritmo a cada km</span></span>
@@ -380,13 +390,15 @@ export default function Recorder() {
             <span className="flex items-center gap-2 text-sm font-semibold text-white/70"><span className={`h-2.5 w-2.5 rounded-full ${gpsDot}`} aria-hidden /> GPS · {sp.emoji} {sp.label.split(' / ')[0]}</span>
           </div>
 
-          <div className="relative mx-auto flex h-[280px] w-[280px] items-center justify-center">
+          {wk && <RunGuide w={wk} elapsedS={elapsed} recording={phase === 'recording'} voice={voice} speak={speak} />}
+
+          <div className={`relative mx-auto flex items-center justify-center ${wk ? 'h-[210px] w-[210px]' : 'h-[280px] w-[280px]'}`}>
             <svg viewBox="0 0 260 260" className="absolute inset-0 -rotate-90" aria-hidden>
               <circle cx="130" cy="130" r={R} fill="none" stroke="rgba(255,255,255,.1)" strokeWidth="14" />
               <circle cx="130" cy="130" r={R} fill="none" stroke="#fb923c" strokeWidth="14" strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C * (1 - progress)} style={{ transition: 'stroke-dashoffset .8s ease' }} />
             </svg>
             <div className="text-center">
-              <p className="text-7xl font-black tabular-nums leading-none" aria-label="Distância em quilômetros">{(dist / 1000).toFixed(2)}</p>
+              <p className={`${wk ? 'text-6xl' : 'text-7xl'} font-black tabular-nums leading-none`} aria-label="Distância em quilômetros">{(dist / 1000).toFixed(2)}</p>
               <p className="mt-1 text-lg font-semibold text-white/60">quilômetros</p>
               <p className="mt-1 text-xs font-semibold text-brand-300">{target ? `${Math.round(progress * 100)}% de ${formatDistance(target)}` : `Km ${track.splits.length + 1} em andamento`}</p>
             </div>
@@ -419,7 +431,7 @@ export default function Recorder() {
             </div>
           )}
 
-          <div className="flex items-center justify-center gap-8 pt-2">
+          <div className="sticky bottom-0 -mx-4 flex items-center justify-center gap-8 bg-gradient-to-t from-gray-900 via-gray-900/95 to-transparent px-4 pb-1 pt-4">
             {phase === 'recording' ? (
               <button onClick={pause} aria-label="Pausar" className="flex h-20 w-20 items-center justify-center rounded-full bg-white text-gray-900 shadow-xl transition active:scale-90"><Pause size={34} fill="currentColor" /></button>
             ) : (

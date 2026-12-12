@@ -78,5 +78,6 @@ export function stepEmoji(line: string): string {
   if (/alongam|mobilidade/.test(l)) return '🧘';
   if (/descans|recupera/.test(l)) return '💤';
   if (/trote|corrida|correr|rodagem|ritmo|cont[ií]nu/.test(l)) return '🏃';
-  return '▪️';
+  if (/\bkm\b|\d\s*m\b/.test(l)) return '📏';
+  return '🔹';
 }

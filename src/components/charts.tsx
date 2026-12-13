@@ -4,6 +4,9 @@ import {
 } from 'recharts';
 import { CHART_COLORS } from '../utils/constants';
 
+/** A 1ª série segue a cor de destaque escolhida; as demais mantêm cores fixas distintas. */
+const chartColor = (i: number) => (i % CHART_COLORS.length === 0 ? 'rgb(var(--brand-500))' : CHART_COLORS[i % CHART_COLORS.length]);
+
 const axis = { stroke: '#9ca3af', fontSize: 12 };
 const grid = '#9ca3af33';
 const tooltipStyle = { borderRadius: 12, border: '1px solid #e5e7eb', fontSize: 13 };
@@ -40,7 +43,7 @@ export function BarSeries({
         <Tooltip contentStyle={tooltipStyle} />
         {series.length > 1 && <Legend />}
         {series.map((s, i) => (
-          <Bar key={s.key} dataKey={s.key} name={s.name} fill={CHART_COLORS[i % CHART_COLORS.length]} radius={[6, 6, 0, 0]} stackId={stacked ? 'a' : undefined} />
+          <Bar key={s.key} dataKey={s.key} name={s.name} fill={chartColor(i)} radius={[6, 6, 0, 0]} stackId={stacked ? 'a' : undefined} />
         ))}
       </BarChart>
     </ResponsiveContainer>
@@ -66,7 +69,7 @@ export function LineSeries({
         <Tooltip contentStyle={tooltipStyle} formatter={(v) => (formatY && typeof v === 'number' ? formatY(v) : v)} />
         {series.length > 1 && <Legend />}
         {series.map((s, i) => (
-          <Line key={s.key} type="monotone" dataKey={s.key} name={s.name} stroke={CHART_COLORS[i % CHART_COLORS.length]} strokeWidth={2.5} dot={{ r: 3 }} connectNulls />
+          <Line key={s.key} type="monotone" dataKey={s.key} name={s.name} stroke={chartColor(i)} strokeWidth={2.5} dot={{ r: 3 }} connectNulls />
         ))}
       </LineChart>
     </ResponsiveContainer>

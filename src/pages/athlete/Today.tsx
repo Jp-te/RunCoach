@@ -81,7 +81,7 @@ export default function Today() {
     const done = log && log.status !== 'nao_realizado';
     return (
       <div key={w.id} className={`relative isolate overflow-hidden rounded-3xl p-5 shadow-lg ${done ? 'bg-gradient-to-br from-green-600 to-emerald-700 text-white' : 'bg-gradient-to-br from-brand-500 to-brand-700 text-on-brand'}`}>
-        {!done && <img src={isStrength(w) ? heroGym : heroRun} alt="" aria-hidden className="absolute inset-0 -z-10 h-full w-full object-cover opacity-30 mix-blend-luminosity" />}
+        {!done && <img src={isStrength(w) ? heroGym : heroRun} alt="" aria-hidden className="absolute inset-0 -z-10 h-full w-full object-cover opacity-45 mix-blend-luminosity" />}
         <p className="text-xs font-semibold uppercase tracking-wider opacity-80">{done ? 'Treino feito' : 'Seu treino de hoje'}</p>
         <p className="mt-1 font-display text-4xl uppercase leading-none tracking-wide">{sportOf(w.sport).emoji} {w.name}</p>
         <div className="mt-3 flex flex-wrap gap-2">

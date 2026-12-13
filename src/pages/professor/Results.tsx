@@ -57,7 +57,7 @@ export default function Results() {
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <div className="inline-flex overflow-hidden rounded-xl border border-gray-300 dark:border-gray-700" role="tablist">
           {([['treinos', 'Treinos realizados'], ['provas', 'Marcas e provas']] as const).map(([k, l]) => (
-            <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={clsx('px-3 py-1.5 text-sm font-semibold', tab === k ? 'bg-brand-500 text-white' : 'bg-white dark:bg-gray-900')}>{l}</button>
+            <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={clsx('px-3 py-1.5 text-sm font-semibold', tab === k ? 'bg-brand-500 text-on-brand' : 'bg-white dark:bg-gray-900')}>{l}</button>
           ))}
         </div>
         <select className="input w-52" value={athleteId} onChange={(e) => setAthleteId(e.target.value)} aria-label="Atleta">

@@ -19,6 +19,8 @@
         var t = localStorage.getItem('runcoach-theme');
         var dark = t ? t === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
         if (dark) document.documentElement.classList.add('dark');
+        var a = localStorage.getItem('runcoach-accent');
+        if (a === 'lime' || a === 'ice') document.documentElement.setAttribute('data-accent', a);
       } catch (e) {}
     </script>
   </head>

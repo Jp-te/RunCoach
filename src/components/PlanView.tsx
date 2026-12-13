@@ -68,7 +68,7 @@ function Weeks({ s, si, edit }: { s: Extract<PlanSection, { type: 'weeks' }>; si
       {s.rows.map((r, ri) => (
         <div key={ri} className="rounded-xl border border-gray-200 p-3 dark:border-gray-800">
           <div className="mb-2 flex items-center gap-2">
-            <span className="grid h-7 min-w-7 place-items-center rounded-full bg-brand-500 px-2 text-xs font-bold text-white">{r.week}</span>
+            <span className="grid h-7 min-w-7 place-items-center rounded-full bg-brand-500 px-2 text-xs font-bold text-on-brand">{r.week}</span>
             <span className="text-sm font-semibold">Semana {parseInt(r.week, 10) || r.week}</span>
           </div>
           <div className="grid gap-2 md:grid-cols-3">

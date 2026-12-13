@@ -302,10 +302,10 @@ export default function Recorder() {
   return (
     <div className="space-y-5">
       {count !== null && (
-        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-gradient-to-br from-brand-500 to-brand-700 text-white" role="status" aria-live="assertive">
-          <p className="text-lg font-semibold text-white/80">Prepare-se</p>
+        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-gradient-to-br from-brand-500 to-brand-700 text-on-brand" role="status" aria-live="assertive">
+          <p className="text-lg font-semibold opacity-80">Prepare-se</p>
           <p key={count} className="animate-pulse text-[9rem] font-black leading-none">{count === 0 ? 'VAI!' : count}</p>
-          <button className="mt-8 rounded-full bg-white/20 px-5 py-2 text-sm font-semibold" onClick={() => setCount(null)}>Cancelar</button>
+          <button className="mt-8 rounded-full bg-on-brand/15 px-5 py-2 text-sm font-semibold" onClick={() => setCount(null)}>Cancelar</button>
         </div>
       )}
 
@@ -374,7 +374,7 @@ export default function Recorder() {
 
           <p className="px-2 text-center text-xs text-gray-500">Mantenha a tela ligada e esta página aberta: o navegador pausa o GPS em segundo plano. Se a página fechar, a gravação fica salva e dá para recuperar.</p>
           <div className="sticky bottom-24 z-20 lg:bottom-4">
-            <button onClick={() => setCount(3)} aria-label={`Iniciar ${sp.label}`} className="flex h-16 w-full items-center justify-center gap-3 rounded-2xl bg-gradient-to-r from-brand-500 to-brand-600 text-xl font-black tracking-wide text-white shadow-xl ring-4 ring-gray-50 transition active:scale-[0.98] dark:ring-gray-950">
+            <button onClick={() => setCount(3)} aria-label={`Iniciar ${sp.label}`} className="flex h-16 w-full items-center justify-center gap-3 rounded-2xl bg-gradient-to-r from-brand-500 to-brand-600 text-xl font-black tracking-wide text-on-brand shadow-xl ring-4 ring-gray-50 transition active:scale-[0.98] dark:ring-gray-950">
               <Play size={26} fill="currentColor" /> INICIAR {sp.label.split(' / ')[0].toUpperCase()}
             </button>
           </div>
@@ -435,7 +435,7 @@ export default function Recorder() {
             {phase === 'recording' ? (
               <button onClick={pause} aria-label="Pausar" className="flex h-20 w-20 items-center justify-center rounded-full bg-white text-gray-900 shadow-xl transition active:scale-90"><Pause size={34} fill="currentColor" /></button>
             ) : (
-              <button onClick={resume} aria-label="Continuar" className="flex h-20 w-20 items-center justify-center rounded-full bg-brand-500 text-white shadow-xl transition active:scale-90"><Play size={34} fill="currentColor" /></button>
+              <button onClick={resume} aria-label="Continuar" className="flex h-20 w-20 items-center justify-center rounded-full bg-brand-500 text-on-brand shadow-xl transition active:scale-90"><Play size={34} fill="currentColor" /></button>
             )}
             <div className="flex flex-col items-center gap-1">
               <button onPointerDown={holdStart} onPointerUp={holdEnd} onPointerLeave={holdEnd} onPointerCancel={holdEnd} onKeyDown={(e) => { if (e.key === 'Enter') finish(); }} aria-label="Segure para finalizar" className="relative flex h-20 w-20 touch-none select-none items-center justify-center rounded-full bg-red-600 text-white shadow-xl">
@@ -462,7 +462,7 @@ export default function Recorder() {
 
           {td.pts.length > 1 && (
             <svg viewBox="0 0 300 200" className="mx-auto w-full max-w-md rounded-2xl bg-gray-100 dark:bg-gray-900" role="img" aria-label="Trajeto da atividade">
-              <polyline points={routeToSvg(td.pts)} fill="none" stroke="#f97316" strokeWidth="3.5" strokeLinejoin="round" strokeLinecap="round" />
+              <polyline points={routeToSvg(td.pts)} fill="none" style={{ stroke: 'rgb(var(--brand-500))' }} strokeWidth="3.5" strokeLinejoin="round" strokeLinecap="round" />
             </svg>
           )}
           {td.splits.length > 0 && (

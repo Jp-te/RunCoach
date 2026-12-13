@@ -6,17 +6,18 @@ export default {
     extend: {
       colors: {
         brand: {
-          50: '#fff7ed',
-          100: '#ffedd5',
-          200: '#fed7aa',
-          300: '#fdba74',
-          400: '#fb923c',
-          500: '#f97316',
-          600: '#ea580c',
-          700: '#c2410c',
-          800: '#9a3412',
-          900: '#7c2d12',
+          50: 'rgb(var(--brand-50) / <alpha-value>)',
+          100: 'rgb(var(--brand-100) / <alpha-value>)',
+          200: 'rgb(var(--brand-200) / <alpha-value>)',
+          300: 'rgb(var(--brand-300) / <alpha-value>)',
+          400: 'rgb(var(--brand-400) / <alpha-value>)',
+          500: 'rgb(var(--brand-500) / <alpha-value>)',
+          600: 'rgb(var(--brand-600) / <alpha-value>)',
+          700: 'rgb(var(--brand-700) / <alpha-value>)',
+          800: 'rgb(var(--brand-800) / <alpha-value>)',
+          900: 'rgb(var(--brand-900) / <alpha-value>)',
         },
+        'on-brand': 'rgb(var(--on-brand) / <alpha-value>)',
       },
       fontFamily: {
         sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
@@ -24,7 +25,7 @@ export default {
       keyframes: {
         pop: { '0%': { transform: 'scale(.4)', opacity: '0' }, '60%': { transform: 'scale(1.15)', opacity: '1' }, '100%': { transform: 'scale(1)' } },
         floatUp: { '0%': { transform: 'translate(-50%, 12px)', opacity: '0' }, '15%': { transform: 'translate(-50%, 0)', opacity: '1' }, '80%': { transform: 'translate(-50%, -8px)', opacity: '1' }, '100%': { transform: 'translate(-50%, -24px)', opacity: '0' } },
-        glow: { '0%,100%': { boxShadow: '0 0 0 0 rgba(249,115,22,.55)' }, '50%': { boxShadow: '0 0 0 14px rgba(249,115,22,0)' } },
+        glow: { '0%,100%': { boxShadow: '0 0 0 0 rgb(var(--brand-500) / .55)' }, '50%': { boxShadow: '0 0 0 14px rgb(var(--brand-500) / 0)' } },
         bounceY: { '0%,100%': { transform: 'translateY(0)' }, '50%': { transform: 'translateY(-10px)' } },
         wiggle: { '0%,100%': { transform: 'rotate(-6deg)' }, '50%': { transform: 'rotate(6deg)' } },
         shimmer: { '0%': { backgroundPosition: '-200% 0' }, '100%': { backgroundPosition: '200% 0' } },

@@ -20,7 +20,7 @@ export interface NavItem {
 export function Logo({ light }: { light?: boolean }) {
   return (
     <div className="flex items-center gap-2">
-      <span className="rounded-xl bg-brand-500 p-1.5 text-white" aria-hidden>
+      <span className="rounded-xl bg-brand-500 p-1.5 text-on-brand" aria-hidden>
         <Activity size={20} />
       </span>
       <span className={clsx('text-xl font-extrabold tracking-tight', light ? 'text-white' : '')}>
@@ -68,7 +68,7 @@ export function AppShell({ items, roleLabel, mobileTabs, centerTab }: { items: N
           isActive
             ? compact
               ? 'text-brand-600 dark:text-brand-400'
-              : 'bg-brand-500 text-white shadow'
+              : 'bg-brand-500 text-on-brand shadow'
             : compact
               ? 'text-gray-500 dark:text-gray-400'
               : 'text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800'
@@ -160,7 +160,7 @@ export function AppShell({ items, roleLabel, mobileTabs, centerTab }: { items: N
       )}
 
       {updateAvailable && (
-        <div className="bg-brand-600 px-4 py-2 text-center text-sm font-medium text-white lg:pl-64">
+        <div className="bg-brand-600 px-4 py-2 text-center text-sm font-medium text-on-brand lg:pl-64">
           Nova versão do RunCoach disponível.{' '}
           <button className="inline-flex items-center gap-1 font-bold underline" onClick={applyUpdate}>
             <RefreshCw size={14} /> Atualizar agora
@@ -180,7 +180,7 @@ export function AppShell({ items, roleLabel, mobileTabs, centerTab }: { items: N
           {tabs.slice(0, Math.ceil(tabs.length / 2)).map((t) => renderLink(t, true))}
           {center && (
             <NavLink to={center.to} aria-label={center.label} className="-mt-5 flex flex-1 flex-col items-center gap-0.5 pb-2 text-[11px] font-semibold text-brand-600 dark:text-brand-400">
-              <span className="flex h-14 w-14 items-center justify-center rounded-full bg-brand-500 text-white shadow-lg ring-4 ring-white dark:ring-gray-900">{center.icon}</span>
+              <span className="flex h-14 w-14 items-center justify-center rounded-full bg-brand-500 text-on-brand shadow-lg ring-4 ring-white dark:ring-gray-900">{center.icon}</span>
               {center.short ?? center.label}
             </NavLink>
           )}

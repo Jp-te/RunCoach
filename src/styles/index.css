@@ -3,6 +3,48 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+      --brand-50: 255 247 237;
+      --brand-100: 255 237 213;
+      --brand-200: 254 215 170;
+      --brand-300: 253 186 116;
+      --brand-400: 251 146 60;
+      --brand-500: 249 115 22;
+      --brand-600: 234 88 12;
+      --brand-700: 194 65 12;
+      --brand-800: 154 52 18;
+      --brand-900: 124 45 18;
+      --on-brand: 255 255 255;
+    }
+  html[data-accent="lime"] {
+      --brand-50: 247 251 230;
+      --brand-100: 238 247 200;
+      --brand-200: 225 240 143;
+      --brand-300: 212 235 94;
+      --brand-400: 200 240 49;
+      --brand-500: 168 207 18;
+      --brand-600: 111 143 5;
+      --brand-700: 86 111 4;
+      --brand-800: 63 82 3;
+      --brand-900: 45 58 3;
+      --on-brand: 11 13 16;
+    }
+  html[data-accent="ice"] {
+      --brand-50: 236 250 255;
+      --brand-100: 211 243 253;
+      --brand-200: 168 231 250;
+      --brand-300: 124 218 246;
+      --brand-400: 76 201 240;
+      --brand-500: 43 181 224;
+      --brand-600: 14 127 168;
+      --brand-700: 11 100 133;
+      --brand-800: 10 79 107;
+      --brand-900: 8 61 82;
+      --on-brand: 6 35 46;
+    }
+}
+
+@layer base {
   html {
     -webkit-text-size-adjust: 100%;
     color-scheme: light;
@@ -27,7 +69,7 @@
     @apply inline-flex min-h-[40px] items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60;
   }
   .btn-primary {
-    @apply bg-brand-500 text-white hover:bg-brand-600 active:bg-brand-700;
+    @apply bg-brand-500 text-on-brand hover:bg-brand-600 active:bg-brand-700;
   }
   .btn-secondary {
     @apply border border-gray-300 bg-white text-gray-800 hover:bg-gray-100 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:hover:bg-gray-800;

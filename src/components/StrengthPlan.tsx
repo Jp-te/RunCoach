@@ -37,13 +37,13 @@ export default function StrengthPlan({ exercises, restLabel, extra = [], guidanc
               <button type="button" className="flex w-full items-center gap-3 p-3 text-left" onClick={() => detail && setOpen(isOpen ? null : i)} aria-expanded={detail ? isOpen : undefined} disabled={!detail}>
                 <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-100 to-brand-200 text-xl dark:from-brand-900/50 dark:to-brand-800/40" aria-hidden>
                   {exerciseEmoji(e.name)}
-                  <span className="absolute -left-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-brand-600 text-[11px] font-bold text-white">{i + 1}</span>
+                  <span className="absolute -left-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-brand-600 text-[11px] font-bold text-on-brand">{i + 1}</span>
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block font-semibold leading-snug">{e.name}</span>
                   {e.load && <span className="block text-xs text-gray-500">{e.load}</span>}
                 </span>
-                <span className="shrink-0 rounded-xl bg-brand-600 px-3 py-1.5 text-center text-white">
+                <span className="shrink-0 rounded-xl bg-brand-600 px-3 py-1.5 text-center text-on-brand">
                   <span className="block text-lg font-extrabold leading-none">{e.sets}×{e.reps}</span>
                 </span>
                 {detail && <ChevronDown size={18} className={`shrink-0 text-gray-400 transition-transform ${isOpen ? 'rotate-180' : ''}`} />}

@@ -14,6 +14,7 @@ import { MODALITY_KINDS } from '../../utils/constants';
 import { distanceToMeters, formatDistance } from '../../utils/format';
 import { InstallInstructions } from '../Install';
 import PasswordCard from '../../components/PasswordCard';
+import AccentPicker from '../../components/AccentPicker';
 import PushCard from '../../components/PushCard';
 import { Button } from '../../components/ui/Button';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
@@ -82,6 +83,11 @@ export default function Settings() {
         </form>
         <p className="mt-2 text-sm text-gray-500">E-mail: {profile?.email}</p>
         <div className="mt-3"><Button variant="secondary" onClick={toggle}>Tema: {theme === 'dark' ? 'escuro' : 'claro'} (alternar)</Button></div>
+        <div className="mt-4">
+          <p className="label">Cor do aplicativo</p>
+          <AccentPicker />
+          <p className="mt-2 text-xs text-gray-500">A escolha fica salva neste aparelho.</p>
+        </div>
       </Section>
 
       <div className="grid gap-5 lg:grid-cols-2">

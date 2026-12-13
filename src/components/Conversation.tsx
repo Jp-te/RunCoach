@@ -73,7 +73,7 @@ export default function Conversation({ athleteId, professorId, isProfessor }: Pr
           const mine = m.sender_id === myId;
           return (
             <div key={m.id} className={clsx('flex', mine ? 'justify-end' : 'justify-start')}>
-              <div className={clsx('max-w-[85%] rounded-2xl px-3 py-2 text-sm', m.kind === 'notificacao' ? 'border border-dashed border-gray-300 bg-white dark:border-gray-700 dark:bg-gray-900' : mine ? 'bg-brand-500 text-white' : 'bg-white shadow-card dark:bg-gray-800')}>
+              <div className={clsx('max-w-[85%] rounded-2xl px-3 py-2 text-sm', m.kind === 'notificacao' ? 'border border-dashed border-gray-300 bg-white dark:border-gray-700 dark:bg-gray-900' : mine ? 'bg-brand-500 text-on-brand' : 'bg-white shadow-card dark:bg-gray-800')}>
                 <div className="mb-0.5 flex items-center gap-2">
                   {m.kind !== 'comentario' && <Badge tone={m.kind === 'aviso' ? 'yellow' : m.kind === 'notificacao' ? 'blue' : 'orange'}>{messageKindLabel(m.kind)}</Badge>}
                 </div>

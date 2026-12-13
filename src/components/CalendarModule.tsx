@@ -133,7 +133,7 @@ export default function CalendarModule({ isProfessor }: { isProfessor: boolean }
           )}
           <div className="inline-flex overflow-hidden rounded-xl border border-gray-300 dark:border-gray-700" role="group" aria-label="Visualização">
             {(['mes', 'semana'] as const).map((v) => (
-              <button key={v} onClick={() => setView(v)} aria-pressed={view === v} className={clsx('px-3 py-1.5 text-sm font-semibold', view === v ? 'bg-brand-500 text-white' : 'bg-white dark:bg-gray-900')}>
+              <button key={v} onClick={() => setView(v)} aria-pressed={view === v} className={clsx('px-3 py-1.5 text-sm font-semibold', view === v ? 'bg-brand-500 text-on-brand' : 'bg-white dark:bg-gray-900')}>
                 {v === 'mes' ? 'Mês' : 'Semana'}
               </button>
             ))}
@@ -167,7 +167,7 @@ export default function CalendarModule({ isProfessor }: { isProfessor: boolean }
                   selected === d && 'bg-brand-50 ring-2 ring-inset ring-brand-500 dark:bg-brand-900/20'
                 )}
               >
-                <span className={clsx('flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold', d === today && 'bg-brand-500 text-white')}>{Number(d.split('-')[2])}</span>
+                <span className={clsx('flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold', d === today && 'bg-brand-500 text-on-brand')}>{Number(d.split('-')[2])}</span>
                 {others.slice(0, view === 'mes' ? 2 : 6).map((i) => (
                   <span key={i.key} className={clsx('truncate rounded px-1 text-[10px] font-semibold sm:text-xs', kindStyle[i.kind])}>{i.title}</span>
                 ))}

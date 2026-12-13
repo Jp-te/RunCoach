@@ -3,6 +3,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../contexts/ThemeContext';
 import { InstallInstructions } from '../Install';
 import PasswordCard from '../../components/PasswordCard';
+import AccentPicker from '../../components/AccentPicker';
 import PushCard from '../../components/PushCard';
 import { Button } from '../../components/ui/Button';
 import { PageHeader, Section } from '../../components/ui/Misc';
@@ -28,7 +29,16 @@ export default function Account() {
         </dl>
         <p className="mt-3 text-xs text-gray-500">Para corrigir seus dados cadastrais, fale com o seu professor.</p>
       </Section>
-      <Section title="Aparência"><Button variant="secondary" onClick={toggle}>Tema: {theme === 'dark' ? 'escuro' : 'claro'} (alternar)</Button></Section>
+      <Section title="Aparência">
+        <div className="space-y-4">
+          <Button variant="secondary" onClick={toggle}>Tema: {theme === 'dark' ? 'escuro' : 'claro'} (alternar)</Button>
+          <div>
+            <p className="label">Cor do aplicativo</p>
+            <AccentPicker />
+            <p className="mt-2 text-xs text-gray-500">A escolha fica salva neste aparelho.</p>
+          </div>
+        </div>
+      </Section>
       <PushCard />
       <PasswordCard />
       <Section title="Instalar como aplicativo"><InstallInstructions /></Section>

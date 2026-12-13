@@ -22,7 +22,7 @@ function initial(): Theme {
   } catch {
     /* armazenamento indisponível */
   }
-  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  return 'dark';
 }
 
 export function initialAccent(): Accent {

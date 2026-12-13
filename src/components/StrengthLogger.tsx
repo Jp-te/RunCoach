@@ -1,3 +1,4 @@
+import heroGym from '../assets/hero-gym.png';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, ChevronLeft, Minus, Plus, SkipForward, Trophy } from 'lucide-react';
@@ -183,11 +184,12 @@ export default function StrengthLogger({ workoutId, title, planned, history, ini
 
   return createPortal(
     <div className="fixed inset-0 z-[60] flex flex-col bg-gray-50 text-gray-900 dark:bg-gray-950 dark:text-gray-100" role="dialog" aria-modal="true" aria-label={`Registrar musculação: ${title}`}>
-      <header className="border-b border-gray-200 bg-white px-3 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] dark:border-gray-800 dark:bg-gray-900">
+      <header className="relative isolate overflow-hidden border-b border-gray-200 bg-white px-3 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] dark:border-gray-800 dark:bg-gray-900">
+        <img src={heroGym} alt="" aria-hidden className="absolute inset-0 -z-10 h-full w-full object-cover opacity-25 mix-blend-luminosity" />
         <div className="flex items-center gap-2">
           <button className="rounded-xl p-2 hover:bg-gray-100 dark:hover:bg-gray-800" onClick={step === 'summary' ? () => setStep('work') : close} aria-label="Voltar"><ChevronLeft size={22} /></button>
           <div className="min-w-0 flex-1">
-            <p className="truncate font-extrabold leading-tight">🏋️ {title}</p>
+            <p className="truncate font-display text-3xl uppercase leading-none tracking-wide">🏋️ {title}</p>
             <p className="text-xs text-gray-500">{formatDuration(elapsed)} · {nDone}/{nTotal} séries</p>
           </div>
           {step === 'work' && <Button size="sm" onClick={() => setStep('summary')} disabled={nDone === 0}>Finalizar</Button>}
@@ -205,7 +207,7 @@ export default function StrengthLogger({ workoutId, title, planned, history, ini
               <section key={ei} className={`rounded-2xl border bg-white p-3 shadow-sm dark:bg-gray-900 ${allDone ? 'border-green-400 dark:border-green-700' : 'border-gray-200 dark:border-gray-800'}`}>
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <h3 className="font-bold leading-tight">{allDone && <span className="mr-1 text-green-600">✓</span>}{e.name}</h3>
+                    <h3 className="font-display text-3xl uppercase leading-none tracking-wide">{allDone && <span className="mr-1 text-green-600">✓</span>}{e.name}</h3>
                     {e.planned && <p className="text-xs text-gray-500">Plano: {e.planned.sets}×{e.planned.reps}{e.planned.load ? ` · ${e.planned.load}` : ''}{e.planned.rest_s != null ? ` · desc. ${formatRest(e.planned.rest_s)}` : ''}</p>}
                     {e.planned?.notes && <p className="text-xs italic text-gray-500">{e.planned.notes}</p>}
                     {lastLoad != null && <p className="text-xs text-sky-600 dark:text-sky-400">Última vez: {fmtNum(lastLoad)} kg</p>}
@@ -219,8 +221,8 @@ export default function StrengthLogger({ workoutId, title, planned, history, ini
                   {e.sets.map((s, si) => (
                     <div key={si} className="contents">
                       <span className="text-sm font-bold text-gray-500">{si + 1}</span>
-                      <input className={`input text-center text-lg font-bold ${s.done ? 'opacity-60' : ''}`} inputMode="decimal" value={s.load} onChange={(ev) => patchSet(ei, si, { load: ev.target.value })} placeholder={e.planned && parseLoadKg(e.planned.load) == null ? 'corp.' : '—'} aria-label={`${e.name}, série ${si + 1}, carga em kg`} />
-                      <input className={`input text-center text-lg font-bold ${s.done ? 'opacity-60' : ''}`} inputMode="numeric" value={s.reps} onChange={(ev) => patchSet(ei, si, { reps: ev.target.value.replace(/\D/g, '') })} placeholder="—" aria-label={`${e.name}, série ${si + 1}, repetições`} />
+                      <input className={`input text-center font-display text-3xl tracking-wide ${s.done ? 'opacity-60' : ''}`} inputMode="decimal" value={s.load} onChange={(ev) => patchSet(ei, si, { load: ev.target.value })} placeholder={e.planned && parseLoadKg(e.planned.load) == null ? 'corp.' : '—'} aria-label={`${e.name}, série ${si + 1}, carga em kg`} />
+                      <input className={`input text-center font-display text-3xl tracking-wide ${s.done ? 'opacity-60' : ''}`} inputMode="numeric" value={s.reps} onChange={(ev) => patchSet(ei, si, { reps: ev.target.value.replace(/\D/g, '') })} placeholder="—" aria-label={`${e.name}, série ${si + 1}, repetições`} />
                       <button type="button" onClick={() => toggle(ei, si)} aria-pressed={s.done} aria-label={`Série ${si + 1} ${s.done ? 'feita' : 'não feita'}`}
                         className={`flex h-12 w-12 items-center justify-center rounded-xl border-2 transition ${s.done ? 'border-green-500 bg-green-500 text-white' : 'border-gray-300 text-transparent hover:border-green-400 dark:border-gray-600'}`}>
                         <Check size={22} strokeWidth={3} />
@@ -249,9 +251,9 @@ export default function StrengthLogger({ workoutId, title, planned, history, ini
           <div className="rounded-3xl bg-gradient-to-br from-green-600 to-emerald-700 p-5 text-white shadow-lg">
             <p className="text-xs font-semibold uppercase tracking-wider text-white/80">Resumo do treino</p>
             <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-              <div><p className="text-2xl font-extrabold">{formatDuration(Math.max(60, elapsed))}</p><p className="text-xs text-white/80">tempo</p></div>
-              <div><p className="text-2xl font-extrabold">{nDone}</p><p className="text-xs text-white/80">séries</p></div>
-              <div><p className="text-2xl font-extrabold">{volume > 0 ? formatVolume(volume) : '—'}</p><p className="text-xs text-white/80">volume</p></div>
+              <div><p className="font-display text-5xl">{formatDuration(Math.max(60, elapsed))}</p><p className="text-xs text-white/80">tempo</p></div>
+              <div><p className="font-display text-5xl">{nDone}</p><p className="text-xs text-white/80">séries</p></div>
+              <div><p className="font-display text-5xl">{volume > 0 ? formatVolume(volume) : '—'}</p><p className="text-xs text-white/80">volume</p></div>
             </div>
             {nDone < nTotal && <p className="mt-3 rounded-xl bg-white/15 p-2 text-center text-sm">Você fez {nDone} de {nTotal} séries — será salvo como parcial.</p>}
           </div>

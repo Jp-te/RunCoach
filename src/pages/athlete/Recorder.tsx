@@ -1,3 +1,4 @@
+import heroRun from '../../assets/hero-run.png';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CheckCircle2, MapPin, Pause, Play, Satellite, Trophy } from 'lucide-react';
 import { useToast } from '../../contexts/ToastContext';
@@ -311,9 +312,11 @@ export default function Recorder() {
 
       {phase === 'idle' && (
         <>
-          <div>
-            <h1 className="text-2xl font-extrabold tracking-tight">Vamos treinar? 🏃</h1>
-            <p className="text-sm text-gray-500 dark:text-gray-400">Escolha a atividade, confira o GPS e toque em iniciar.</p>
+          <div className="relative isolate overflow-hidden rounded-3xl bg-gray-900 p-5 pt-16 text-white">
+            <img src={heroRun} alt="" aria-hidden className="absolute inset-0 -z-10 h-full w-full object-cover opacity-50" />
+            <div className="absolute inset-0 -z-10 bg-gradient-to-t from-gray-950 via-gray-950/50 to-transparent" aria-hidden />
+            <h1 className="font-display text-4xl uppercase leading-none tracking-wide">Vamos treinar? 🏃</h1>
+            <p className="mt-1 text-sm text-white/80">Escolha a atividade, confira o GPS e toque em iniciar.</p>
           </div>
 
           {recover && (
@@ -382,7 +385,7 @@ export default function Recorder() {
       )}
 
       {(phase === 'recording' || phase === 'paused') && (
-        <div className="fixed inset-0 z-[45] overflow-y-auto bg-gradient-to-b from-gray-950 to-gray-900 text-white"><div className="mx-auto max-w-md space-y-5 px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-[calc(1.25rem+env(safe-area-inset-top))]">
+        <div className="fixed inset-0 z-[45] overflow-y-auto bg-gradient-to-b from-gray-950 to-gray-900 text-white"><div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-64 bg-cover bg-center opacity-30" style={{ backgroundImage: `url(${heroRun})`, WebkitMaskImage: 'linear-gradient(to bottom, black, transparent)', maskImage: 'linear-gradient(to bottom, black, transparent)' }} /><div className="relative mx-auto max-w-md space-y-5 px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-[calc(1.25rem+env(safe-area-inset-top))]">
           <div className="flex items-center justify-between">
             <span className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wide ${phase === 'recording' ? 'bg-red-500/20 text-red-300' : 'bg-amber-500/20 text-amber-300'}`}>
               <span className={`h-2 w-2 rounded-full ${phase === 'recording' ? 'animate-pulse bg-red-500' : 'bg-amber-400'}`} />{phase === 'recording' ? 'Gravando' : 'Pausado'}
@@ -395,7 +398,7 @@ export default function Recorder() {
           <div className={`relative mx-auto flex items-center justify-center ${wk ? 'h-[210px] w-[210px]' : 'h-[280px] w-[280px]'}`}>
             <svg viewBox="0 0 260 260" className="absolute inset-0 -rotate-90" aria-hidden>
               <circle cx="130" cy="130" r={R} fill="none" stroke="rgba(255,255,255,.1)" strokeWidth="14" />
-              <circle cx="130" cy="130" r={R} fill="none" stroke="#fb923c" strokeWidth="14" strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C * (1 - progress)} style={{ transition: 'stroke-dashoffset .8s ease' }} />
+              <circle cx="130" cy="130" r={R} fill="none" strokeWidth="14" strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C * (1 - progress)} style={{ stroke: 'rgb(var(--brand-400))', transition: 'stroke-dashoffset .8s ease' }} />
             </svg>
             <div className="text-center">
               <p className={`font-display ${wk ? 'text-8xl' : 'text-[9rem]'} tabular-nums leading-none`} aria-label="Distância em quilômetros">{(dist / 1000).toFixed(2)}</p>

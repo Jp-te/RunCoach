@@ -60,6 +60,12 @@ export const listLogs = (opts: { from?: string; to?: string; athleteId?: string 
     return q.range(f, t);
   });
 
+/** Datas dos treinos registrados (leve, sem percurso) para calcular a sequência de dias. */
+export const listLogDates = async (athleteId: string, from: string) =>
+  unwrap<Pick<WorkoutLog, 'log_date' | 'status'>[]>(
+    await supabase.from('workout_logs').select('log_date,status').eq('athlete_id', athleteId).gte('log_date', from).limit(1000),
+  );
+
 /** Histórico leve de musculação (sem o percurso GPS) para sugerir cargas e detectar recordes. */
 export const listStrengthHistory = async (athleteId: string) =>
   unwrap<Pick<WorkoutLog, 'id' | 'log_date' | 'strength'>[]>(

@@ -6,7 +6,7 @@ import { CheckCircle2, ChevronDown, ChevronUp, MessageSquare, Pencil, PlusCircle
 import { useToast } from '../../contexts/ToastContext';
 import { useAsync } from '../../hooks/useAsync';
 import { listModalities } from '../../services/athletes';
-import { deleteLog, listLogs, listStrengthHistory, listWorkouts, saveLog } from '../../services/training';
+import { deleteLog, listLogDates, listLogs, listStrengthHistory, listWorkouts, saveLog } from '../../services/training';
 import { listMessages } from '../../services/communication';
 import { useAuth } from '../../contexts/AuthContext';
 import { addDays, formatDateBR, formatDistance, formatDuration, formatPace, startOfWeek, todayISO, weekdayOf } from '../../utils/format';
@@ -33,12 +33,12 @@ export default function Today() {
 
   const { data, loading, error, reload } = useAsync(async () => {
     if (!athlete) return null;
-    const [workouts, logs, modalities, messages, strengthHist] = await Promise.all([
+    const [workouts, logs, modalities, messages, strengthHist, logDates] = await Promise.all([
       listWorkouts({ athleteId: athlete.id, from: addDays(today, -7), to: addDays(today, 7) }),
       listLogs({ athleteId: athlete.id, from: addDays(weekStart, -7) }),
-      listModalities(), listMessages(athlete.id), listStrengthHistory(athlete.id),
+      listModalities(), listMessages(athlete.id), listStrengthHistory(athlete.id), listLogDates(athlete.id, addDays(today, -120)),
     ]);
-    return { workouts, logs, modalities, messages, strengthHist };
+    return { workouts, logs, modalities, messages, strengthHist, logDates };
   }, [athlete?.id]);
 
   const [logging, setLogging] = useState<{ w: Workout | null; log: WorkoutLog | null; forca?: boolean } | null>(null);
@@ -60,6 +60,11 @@ export default function Today() {
   const weekWorkouts = data.workouts.filter((w) => w.scheduled_date >= weekStart && w.scheduled_date <= addDays(weekStart, 6));
   const weekDone = weekWorkouts.filter((w) => logOf(w) && logOf(w)!.status !== 'nao_realizado').length;
   const pct = weekWorkouts.length ? Math.round((weekDone / weekWorkouts.length) * 100) : 0;
+
+  // sequência: dias seguidos com treino registrado (hoje ainda pode estar em aberto)
+  const doneDays = new Set(data.logDates.filter((l) => l.status !== 'nao_realizado').map((l) => l.log_date));
+  let streak = 0;
+  for (let d = doneDays.has(today) ? today : addDays(today, -1); doneDays.has(d); d = addDays(d, -1)) streak++;
 
   const chips = (w: Workout) => {
     const c: string[] = [];
@@ -187,9 +192,37 @@ export default function Today() {
         <div className="space-y-3">{todays.map(hero)}</div>
       )}
 
+      <div className="flex divide-x divide-gray-200 border-y border-gray-200 py-3 dark:divide-gray-800 dark:border-gray-800" aria-label="Resumo">
+        <div className="flex-1">
+          <p className="font-display text-4xl leading-none tracking-wide">{weekDone}/{weekWorkouts.length}</p>
+          <p className="mt-1 text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Treinos na semana</p>
+        </div>
+        <div className="flex-1 pl-5">
+          <p className="font-display text-4xl leading-none tracking-wide">{streak}</p>
+          <p className="mt-1 text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">{streak === 1 ? 'Dia seguido' : 'Dias seguidos'}</p>
+        </div>
+      </div>
+
+      {upcoming[0] && (() => {
+        const n = upcoming[0];
+        const ex = workoutExercises(n).exercises;
+        const sets = ex.reduce((a, e) => a + (e.sets || 0), 0);
+        const resumo = isStrength(n) ? `${ex.length} exercícios${sets ? ` · ${sets} séries` : ''}` : chips(n).join(' · ') || workoutTypeLabel(n.workout_type);
+        return (
+          <div className="flex overflow-hidden rounded-2xl bg-gray-100 dark:bg-gray-900">
+            <img src={isStrength(n) ? heroGym : heroRun} alt="" aria-hidden className="h-auto w-24 shrink-0 object-cover" />
+            <div className="min-w-0 p-4">
+              <p className="text-xs font-bold uppercase tracking-widest text-brand-600 dark:text-brand-400">Próximo · {weekdayOf(n.scheduled_date)}</p>
+              <p className="truncate font-display text-2xl uppercase leading-tight tracking-wide">{n.name}</p>
+              <p className="truncate text-sm text-gray-500 dark:text-gray-400">{resumo}</p>
+            </div>
+          </div>
+        );
+      })()}
+
       <section className="card p-4" aria-label="Sua semana">
         <div className="flex items-center justify-between">
-          <h2 className="font-bold">Sua semana</h2>
+          <h2 className="font-display text-2xl uppercase tracking-wide">Sua semana</h2>
           <span className="text-sm text-gray-500">{weekWorkouts.length ? `${weekDone} de ${weekWorkouts.length} treinos` : 'sem treinos'}</span>
         </div>
         <div className="mt-3 grid grid-cols-7 gap-1.5 text-center">
@@ -214,15 +247,15 @@ export default function Today() {
 
       {overdue.length > 0 && (
         <div>
-          <h2 className="mb-2 text-lg font-bold">Ficaram para trás</h2>
+          <h2 className="mb-2 font-display text-2xl uppercase tracking-wide">Ficaram para trás</h2>
           <div className="space-y-2">{overdue.map(row)}</div>
         </div>
       )}
 
-      {upcoming.length > 0 && (
+      {upcoming.length > 1 && (
         <div>
-          <h2 className="mb-2 text-lg font-bold">Próximos treinos</h2>
-          <div className="space-y-2">{upcoming.slice(0, 5).map(row)}</div>
+          <h2 className="mb-2 font-display text-2xl uppercase tracking-wide">Depois</h2>
+          <div className="space-y-2">{upcoming.slice(1, 6).map(row)}</div>
         </div>
       )}
 

@@ -1,4 +1,4 @@
-import heroRun from '../../assets/hero-run.png';
+import heroRun from '../../assets/hero-run.jpg';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CheckCircle2, MapPin, Pause, Play, Satellite, Trophy } from 'lucide-react';
 import { useToast } from '../../contexts/ToastContext';

@@ -1,4 +1,4 @@
-import heroGym from '../assets/hero-gym.png';
+import heroGym from '../assets/hero-gym.jpg';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, ChevronLeft, Minus, Plus, SkipForward, Trophy } from 'lucide-react';

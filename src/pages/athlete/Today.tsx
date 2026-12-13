@@ -1,5 +1,5 @@
-import heroRun from '../../assets/hero-run.png';
-import heroGym from '../../assets/hero-gym.png';
+import heroRun from '../../assets/hero-run.jpg';
+import heroGym from '../../assets/hero-gym.jpg';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CheckCircle2, ChevronDown, ChevronUp, MessageSquare, Pencil, PlusCircle, Radio } from 'lucide-react';

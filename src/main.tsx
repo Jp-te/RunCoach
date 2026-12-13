@@ -7,6 +7,7 @@ import { ThemeProvider } from './contexts/ThemeContext';
 import { ToastProvider } from './contexts/ToastContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { registerServiceWorker } from './hooks/usePWA';
+import '@fontsource/bebas-neue/400.css';
 import './styles/index.css';
 
 registerServiceWorker();

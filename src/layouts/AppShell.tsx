@@ -176,11 +176,11 @@ export function AppShell({ items, roleLabel, mobileTabs, centerTab }: { items: N
 
       {/* Mobile: barra inferior */}
       {tabs.length > 0 && (
-        <nav className="fixed inset-x-0 bottom-0 z-30 flex items-end border-t border-gray-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur dark:border-gray-800 dark:bg-gray-900/95 lg:hidden" aria-label="Navegação principal">
+        <nav className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 flex items-end rounded-[2rem] border border-gray-200 bg-white/95 shadow-xl backdrop-blur dark:border-gray-700 dark:bg-gray-800/95 lg:hidden" aria-label="Navegação principal">
           {tabs.slice(0, Math.ceil(tabs.length / 2)).map((t) => renderLink(t, true))}
           {center && (
             <NavLink to={center.to} aria-label={center.label} className="-mt-5 flex flex-1 flex-col items-center gap-0.5 pb-2 text-[11px] font-semibold text-brand-600 dark:text-brand-400">
-              <span className="flex h-14 w-14 items-center justify-center rounded-full bg-brand-500 text-on-brand shadow-lg ring-4 ring-white dark:ring-gray-900">{center.icon}</span>
+              <span className="flex h-14 w-14 items-center justify-center rounded-full bg-brand-500 text-on-brand shadow-lg ring-4 ring-gray-50 dark:ring-gray-950">{center.icon}</span>
               {center.short ?? center.label}
             </NavLink>
           )}

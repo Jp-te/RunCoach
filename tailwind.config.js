@@ -20,6 +20,7 @@ export default {
         'on-brand': 'rgb(var(--on-brand) / <alpha-value>)',
       },
       fontFamily: {
+        display: ['"Bebas Neue"', 'Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
         sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
       },
       keyframes: {

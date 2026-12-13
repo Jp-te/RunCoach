@@ -304,7 +304,7 @@ export default function Recorder() {
       {count !== null && (
         <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-gradient-to-br from-brand-500 to-brand-700 text-on-brand" role="status" aria-live="assertive">
           <p className="text-lg font-semibold opacity-80">Prepare-se</p>
-          <p key={count} className="animate-pulse text-[9rem] font-black leading-none">{count === 0 ? 'VAI!' : count}</p>
+          <p key={count} className="animate-pulse font-display text-[13rem] leading-none">{count === 0 ? 'VAI!' : count}</p>
           <button className="mt-8 rounded-full bg-on-brand/15 px-5 py-2 text-sm font-semibold" onClick={() => setCount(null)}>Cancelar</button>
         </div>
       )}
@@ -398,7 +398,7 @@ export default function Recorder() {
               <circle cx="130" cy="130" r={R} fill="none" stroke="#fb923c" strokeWidth="14" strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C * (1 - progress)} style={{ transition: 'stroke-dashoffset .8s ease' }} />
             </svg>
             <div className="text-center">
-              <p className={`${wk ? 'text-6xl' : 'text-7xl'} font-black tabular-nums leading-none`} aria-label="Distância em quilômetros">{(dist / 1000).toFixed(2)}</p>
+              <p className={`font-display ${wk ? 'text-8xl' : 'text-[9rem]'} tabular-nums leading-none`} aria-label="Distância em quilômetros">{(dist / 1000).toFixed(2)}</p>
               <p className="mt-1 text-lg font-semibold text-white/60">quilômetros</p>
               <p className="mt-1 text-xs font-semibold text-brand-300">{target ? `${Math.round(progress * 100)}% de ${formatDistance(target)}` : `Km ${track.splits.length + 1} em andamento`}</p>
             </div>
@@ -406,7 +406,7 @@ export default function Recorder() {
 
           <dl className="grid grid-cols-3 gap-2 text-center">
             {[['Tempo', formatDuration(Math.round(elapsed))], ['Ritmo atual', cur ? formatPace(cur) : '—'], ['Ritmo médio', avg ? formatPace(avg) : '—']].map(([k, v]) => (
-              <div key={k} className="rounded-2xl bg-white/5 py-3"><dt className="text-[11px] font-semibold uppercase tracking-wide text-white/50">{k}</dt><dd className="mt-0.5 text-xl font-extrabold tabular-nums">{v}</dd></div>
+              <div key={k} className="rounded-2xl bg-white/5 py-3"><dt className="text-[11px] font-semibold uppercase tracking-wide text-white/50">{k}</dt><dd className="mt-0.5 font-display text-3xl tracking-wide tabular-nums">{v}</dd></div>
             ))}
           </dl>
 
@@ -452,10 +452,10 @@ export default function Recorder() {
         <>
           <div className="rounded-3xl bg-gradient-to-br from-green-600 to-emerald-700 p-5 text-white shadow-lg">
             <p className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-white/80"><Trophy size={18} /> Treino concluído</p>
-            <p className="mt-1 text-5xl font-black tabular-nums">{(stRef.current.distance_m / 1000).toFixed(2)} <span className="text-2xl font-semibold text-white/80">km</span></p>
+            <p className="mt-1 font-display text-7xl tabular-nums">{(stRef.current.distance_m / 1000).toFixed(2)} <span className="text-2xl font-semibold text-white/80">km</span></p>
             <dl className="mt-4 grid grid-cols-3 gap-2 text-center">
               {[['Tempo', formatDuration(Math.round(stRef.current.moving_s))], ['Ritmo médio', avg ? formatPace(avg) : '—'], ['Subida', `${Math.round(stRef.current.gain_m)} m`]].map(([k, v]) => (
-                <div key={k} className="rounded-2xl bg-white/15 py-2.5"><dt className="text-[11px] font-semibold uppercase text-white/70">{k}</dt><dd className="text-lg font-extrabold tabular-nums">{v}</dd></div>
+                <div key={k} className="rounded-2xl bg-white/15 py-2.5"><dt className="text-[11px] font-semibold uppercase text-white/70">{k}</dt><dd className="font-display text-3xl tracking-wide tabular-nums">{v}</dd></div>
               ))}
             </dl>
           </div>

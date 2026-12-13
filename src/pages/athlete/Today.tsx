@@ -1,3 +1,5 @@
+import heroRun from '../../assets/hero-run.png';
+import heroGym from '../../assets/hero-gym.png';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CheckCircle2, ChevronDown, ChevronUp, MessageSquare, Pencil, PlusCircle, Radio } from 'lucide-react';
@@ -78,9 +80,10 @@ export default function Today() {
     const log = logOf(w);
     const done = log && log.status !== 'nao_realizado';
     return (
-      <div key={w.id} className={`overflow-hidden rounded-3xl p-5 shadow-lg ${done ? 'bg-gradient-to-br from-green-600 to-emerald-700 text-white' : 'bg-gradient-to-br from-brand-500 to-brand-700 text-on-brand'}`}>
+      <div key={w.id} className={`relative isolate overflow-hidden rounded-3xl p-5 shadow-lg ${done ? 'bg-gradient-to-br from-green-600 to-emerald-700 text-white' : 'bg-gradient-to-br from-brand-500 to-brand-700 text-on-brand'}`}>
+        {!done && <img src={isStrength(w) ? heroGym : heroRun} alt="" aria-hidden className="absolute inset-0 -z-10 h-full w-full object-cover opacity-30 mix-blend-luminosity" />}
         <p className="text-xs font-semibold uppercase tracking-wider opacity-80">{done ? 'Treino feito' : 'Seu treino de hoje'}</p>
-        <p className="mt-1 text-2xl font-extrabold leading-tight">{sportOf(w.sport).emoji} {w.name}</p>
+        <p className="mt-1 font-display text-4xl uppercase leading-none tracking-wide">{sportOf(w.sport).emoji} {w.name}</p>
         <div className="mt-3 flex flex-wrap gap-2">
           {chips(w).map((c) => <span key={c} className="rounded-full bg-on-brand/15 px-3 py-1 text-sm font-bold">{c}</span>)}
         </div>
@@ -156,7 +159,7 @@ export default function Today() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-extrabold tracking-tight">Olá, {(athlete.full_name || profile?.full_name || '').split(' ')[0]}! 👋</h1>
+        <h1 className="font-display text-4xl uppercase leading-none tracking-wide">Olá, {(athlete.full_name || profile?.full_name || '').split(' ')[0]}! 👋</h1>
         <p className="text-sm text-gray-500 dark:text-gray-400">{weekdayOf(today)}, {formatDateBR(today)}</p>
       </div>
 

@@ -295,7 +295,7 @@ export default function StrengthLogger({ workoutId, title, planned, history, ini
         <div className="fixed inset-x-3 bottom-[max(1rem,env(safe-area-inset-bottom))] z-[61] overflow-hidden rounded-2xl bg-gray-900 text-white shadow-2xl dark:bg-white dark:text-gray-900" role="timer" aria-live="off">
           <div className="absolute inset-y-0 left-0 bg-brand-500/40" style={{ width: `${restTotal ? (100 * (restTotal - restLeft)) / restTotal : 0}%` }} />
           <div className="relative flex items-center gap-3 px-4 py-3">
-            <div className="flex-1"><p className="text-xs font-semibold uppercase opacity-70">Descanso</p><p className="text-3xl font-extrabold tabular-nums">{formatDuration(restLeft)}</p></div>
+            <div className="flex-1"><p className="text-xs font-semibold uppercase opacity-70">Descanso</p><p className="font-display text-5xl tabular-nums">{formatDuration(restLeft)}</p></div>
             <button type="button" className="rounded-xl bg-white/15 px-3 py-2 text-sm font-bold dark:bg-gray-900/10" onClick={() => { setRestEnd((r) => (r ?? Date.now()) + 15000); setRestTotal((t) => t + 15); }}>+15s</button>
             <button type="button" className="flex items-center gap-1 rounded-xl bg-white px-3 py-2 text-sm font-bold text-gray-900 dark:bg-gray-900 dark:text-white" onClick={() => setRestEnd(null)}><SkipForward size={16} /> Pular</button>
           </div>

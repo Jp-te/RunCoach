@@ -23,7 +23,7 @@ export function Logo({ light }: { light?: boolean }) {
       <span className="rounded-xl bg-brand-500 p-1.5 text-on-brand" aria-hidden>
         <Activity size={20} />
       </span>
-      <span className={clsx('text-xl font-extrabold tracking-tight', light ? 'text-white' : '')}>
+      <span className={clsx('font-display text-3xl tracking-wide', light ? 'text-white' : '')}>
         Run<span className="text-brand-500">Coach</span>
       </span>
     </div>

@@ -77,7 +77,7 @@ export default function RunGuide({ w, elapsedS, recording, voice, speak }: Props
                 <p className="text-3xl font-black leading-none">{EMOJI[seg.kind]} {NAME[seg.kind]}</p>
                 <p className="mt-1 truncate text-sm text-white/70">{spoken(seg.label)}{zone && seg.kind === 'run' ? ` · ${ZONES[zone].name}` : ''}</p>
               </div>
-              <p className="text-4xl font-black tabular-nums leading-none" aria-label="Tempo restante nesta etapa">{mmss(segLeft)}</p>
+              <p className="font-display text-6xl tabular-nums leading-none" aria-label="Tempo restante nesta etapa">{mmss(segLeft)}</p>
             </div>
           )}
           <div className="mt-3 flex h-3 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-valuemin={0} aria-valuemax={alt.total} aria-valuenow={Math.min(alt.total, Math.round(elapsedS / 60))} aria-label="Progresso do treino">

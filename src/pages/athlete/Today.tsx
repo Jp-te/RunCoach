@@ -172,7 +172,7 @@ export default function Today() {
       {todays.length === 0 ? (
         <div className="rounded-3xl bg-gradient-to-br from-sky-500 to-indigo-600 p-5 text-white shadow-lg">
           <p className="text-xs font-semibold uppercase tracking-wider text-white/80">Hoje</p>
-          <p className="mt-1 text-2xl font-extrabold">Dia livre 😌</p>
+          <p className="mt-1 font-display text-4xl uppercase leading-none tracking-wide">Dia livre 😌</p>
           <p className="mt-1 text-sm text-white/90">Sem treino marcado. Descanse, ou se quiser, grave uma atividade por conta própria.</p>
           <div className="mt-4 flex flex-wrap gap-2">
             <Link to="/atleta/gravar" className="flex min-h-[48px] items-center gap-2 rounded-2xl bg-white px-4 font-bold text-indigo-700"><Radio size={18} /> Gravar atividade</Link>

@@ -415,8 +415,8 @@ export default function Recorder() {
 
           {liveRoute && liveEnd && (
             <svg viewBox="0 0 300 140" className="w-full rounded-2xl bg-white/5" role="img" aria-label="Seu trajeto até agora">
-              <polyline points={liveRoute} fill="none" stroke="#fb923c" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
-              <circle cx={liveEnd[0]} cy={liveEnd[1]} r="9" fill="#fb923c" opacity=".35"><animate attributeName="r" values="6;14;6" dur="1.6s" repeatCount="indefinite" /></circle>
+              <polyline points={liveRoute} fill="none" style={{ stroke: 'rgb(var(--brand-400))' }} strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
+              <circle cx={liveEnd[0]} cy={liveEnd[1]} r="9" style={{ fill: 'rgb(var(--brand-400))' }} opacity=".35"><animate attributeName="r" values="6;14;6" dur="1.6s" repeatCount="indefinite" /></circle>
               <circle cx={liveEnd[0]} cy={liveEnd[1]} r="5" fill="#fff" />
             </svg>
           )}

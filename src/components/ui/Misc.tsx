@@ -78,7 +78,7 @@ export function StatCard({ label, value, icon, hint, tone = 'orange' }: { label:
       </div>
       <div className="min-w-0">
         <p className="text-sm text-gray-500 dark:text-gray-400">{label}</p>
-        <p className="text-2xl font-extrabold leading-tight">{value}</p>
+        <p className="font-display text-4xl leading-none tracking-wide">{value}</p>
         {hint && <p className="text-xs text-gray-400">{hint}</p>}
       </div>
     </div>
@@ -89,7 +89,7 @@ export function Section({ title, actions, children, className }: { title: string
   return (
     <section className={clsx('card p-4 sm:p-5', className)}>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-base font-bold">{title}</h2>
+        <h2 className="font-display text-2xl uppercase leading-none tracking-wide">{title}</h2>
         {actions}
       </div>
       {children}

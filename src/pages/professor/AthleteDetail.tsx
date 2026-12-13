@@ -61,7 +61,7 @@ export default function AthleteDetail() {
       <div className="card mb-5 p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-extrabold">{a.full_name}</h1>
+            <h1 className="font-display text-4xl uppercase leading-none tracking-wide">{a.full_name}</h1>
             <p className="text-sm text-gray-500">{a.email}{a.phone ? ` • ${a.phone}` : ''}</p>
           </div>
           <div className="flex flex-wrap gap-1.5">

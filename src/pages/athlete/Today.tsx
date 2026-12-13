@@ -80,28 +80,29 @@ export default function Today() {
     const log = logOf(w);
     const done = log && log.status !== 'nao_realizado';
     return (
-      <div key={w.id} className={`relative isolate overflow-hidden rounded-3xl p-5 shadow-lg ${done ? 'bg-gradient-to-br from-green-600 to-emerald-700 text-white' : 'bg-gradient-to-br from-brand-500 to-brand-700 text-on-brand'}`}>
-        {!done && <img src={isStrength(w) ? heroGym : heroRun} alt="" aria-hidden className="absolute inset-0 -z-10 h-full w-full object-cover opacity-45 mix-blend-luminosity" />}
+      <div key={w.id} className={`relative isolate overflow-hidden rounded-3xl p-5 shadow-lg ${done ? 'bg-gradient-to-br from-green-600 to-emerald-700 text-white' : 'bg-gray-950 text-white'}`}>
+        {!done && <img src={isStrength(w) ? heroGym : heroRun} alt="" aria-hidden className="absolute inset-0 -z-10 h-full w-full object-cover opacity-70" />}
+        <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-gray-950 via-gray-950/60 to-gray-950/10" />
         <p className="text-xs font-semibold uppercase tracking-wider opacity-80">{done ? 'Treino feito' : 'Seu treino de hoje'}</p>
         <p className="mt-1 font-display text-4xl uppercase leading-none tracking-wide">{sportOf(w.sport).emoji} {w.name}</p>
         <div className="mt-3 flex flex-wrap gap-2">
-          {chips(w).map((c) => <span key={c} className="rounded-full bg-on-brand/15 px-3 py-1 text-sm font-bold">{c}</span>)}
+          {chips(w).map((c) => <span key={c} className="rounded-full bg-white/15 px-3 py-1 text-sm font-bold">{c}</span>)}
         </div>
         {done && log ? (
-          <div className="mt-4 rounded-2xl bg-on-brand/10 p-3 text-sm">
+          <div className="mt-4 rounded-2xl bg-white/10 p-3 text-sm">
             <p className="flex items-center gap-1 font-bold"><CheckCircle2 size={16} /> {log.strength?.length ? `Você fez ${doneSets(log.strength)} séries${volumeKg(log.strength) > 0 ? ` · ${formatVolume(volumeKg(log.strength))}` : ''} em ${formatDuration(log.time_s)}` : `Você fez ${formatDistance(log.distance_m)} em ${formatDuration(log.time_s)}${log.avg_pace_s ? ` (${formatPace(log.avg_pace_s)})` : ''}`}</p>
             <div className="mt-2 flex gap-2">
-              <button className="rounded-xl bg-on-brand/15 px-3 py-2 text-sm font-semibold" onClick={() => setLogging({ w, log })}><Pencil size={14} className="mr-1 inline" />Editar</button>
+              <button className="rounded-xl bg-white/15 px-3 py-2 text-sm font-semibold" onClick={() => setLogging({ w, log })}><Pencil size={14} className="mr-1 inline" />Editar</button>
               <button className="rounded-xl px-3 py-2 text-sm font-semibold underline" onClick={() => setRemoving(log)}>Remover</button>
             </div>
           </div>
         ) : (
           isStrength(w) ? (
-            <div className="mt-4"><button className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-white px-4 text-base font-extrabold text-brand-700 shadow" onClick={() => setLogging({ w, log: null })}>🏋️ Iniciar treino</button></div>
+            <div className="mt-4"><button className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-brand-500 px-4 text-base font-extrabold text-on-brand shadow" onClick={() => setLogging({ w, log: null })}>🏋️ Iniciar treino</button></div>
           ) : (
           <div className="mt-4 grid gap-2 sm:grid-cols-2">
-            <Link to={`/atleta/gravar?treino=${w.id}`} className="flex min-h-[52px] items-center justify-center gap-2 rounded-2xl bg-white px-4 text-base font-extrabold text-brand-700 shadow"><Radio size={20} /> Gravar com GPS</Link>
-            <button className="flex min-h-[52px] items-center justify-center gap-2 rounded-2xl bg-on-brand/15 px-4 text-base font-bold" onClick={() => setLogging({ w, log: null })}><CheckCircle2 size={20} /> Já fiz, registrar</button>
+            <Link to={`/atleta/gravar?treino=${w.id}`} className="flex min-h-[52px] items-center justify-center gap-2 rounded-2xl bg-brand-500 px-4 text-base font-extrabold text-on-brand shadow"><Radio size={20} /> Gravar com GPS</Link>
+            <button className="flex min-h-[52px] items-center justify-center gap-2 rounded-2xl bg-white/15 px-4 text-base font-bold" onClick={() => setLogging({ w, log: null })}><CheckCircle2 size={20} /> Já fiz, registrar</button>
           </div>
           )
         )}
@@ -170,14 +171,16 @@ export default function Today() {
       )}
 
       {todays.length === 0 ? (
-        <div className="rounded-3xl bg-gradient-to-br from-sky-500 to-indigo-600 p-5 text-white shadow-lg">
-          <p className="text-xs font-semibold uppercase tracking-wider text-white/80">Hoje</p>
+        <div className="relative isolate overflow-hidden rounded-3xl bg-gray-950 p-5 text-white shadow-lg">
+          <img src={heroRun} alt="" aria-hidden className="absolute inset-0 -z-10 h-full w-full object-cover opacity-70" />
+        <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-gray-950 via-gray-950/60 to-gray-950/10" />
+          <p className="text-xs font-semibold uppercase tracking-wider opacity-80">Hoje</p>
           <p className="mt-1 font-display text-4xl uppercase leading-none tracking-wide">Dia livre 😌</p>
-          <p className="mt-1 text-sm text-white/90">Sem treino marcado. Descanse, ou se quiser, grave uma atividade por conta própria.</p>
+          <p className="mt-1 text-sm opacity-90">Sem treino marcado. Descanse, ou se quiser, grave uma atividade por conta própria.</p>
           <div className="mt-4 flex flex-wrap gap-2">
-            <Link to="/atleta/gravar" className="flex min-h-[48px] items-center gap-2 rounded-2xl bg-white px-4 font-bold text-indigo-700"><Radio size={18} /> Gravar atividade</Link>
-            <button className="min-h-[48px] rounded-2xl bg-white/20 px-4 font-semibold" onClick={() => setLogging({ w: null, log: null })}>Registrar treino avulso</button>
-            <button className="min-h-[48px] rounded-2xl bg-white/20 px-4 font-semibold" onClick={() => setLogging({ w: null, log: null, forca: true })}>🏋️ Musculação</button>
+            <Link to="/atleta/gravar" className="flex min-h-[48px] items-center gap-2 rounded-2xl bg-brand-500 px-4 font-bold text-on-brand"><Radio size={18} /> Gravar atividade</Link>
+            <button className="min-h-[48px] rounded-2xl bg-white/15 px-4 font-semibold" onClick={() => setLogging({ w: null, log: null })}>Registrar treino avulso</button>
+            <button className="min-h-[48px] rounded-2xl bg-white/15 px-4 font-semibold" onClick={() => setLogging({ w: null, log: null, forca: true })}>🏋️ Musculação</button>
           </div>
         </div>
       ) : (

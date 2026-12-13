@@ -32,7 +32,7 @@ export function initialAccent(): Accent {
   } catch {
     /* armazenamento indisponível */
   }
-  return 'orange';
+  return 'lime';
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {

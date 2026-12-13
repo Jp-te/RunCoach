@@ -20,7 +20,7 @@
         var dark = t ? t === 'dark' : true;
         if (dark) document.documentElement.classList.add('dark');
         var a = localStorage.getItem('runcoach-accent');
-        if (a === 'lime' || a === 'ice') document.documentElement.setAttribute('data-accent', a);
+        document.documentElement.setAttribute('data-accent', a === 'orange' || a === 'ice' ? a : 'lime');
       } catch (e) {}
     </script>
   </head>

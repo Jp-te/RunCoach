@@ -69,16 +69,18 @@ export default function ReadyPlans() {
     <div className="space-y-5">
       <PageHeader title="Planos prontos" subtitle="Do iniciante à maratona: escolha objetivo, nível e frequência, confira a prévia e agende nos Treinos do atleta." />
 
-      <div className="card space-y-4">
-        <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Objetivo">
+      <div className="card space-y-4 p-4">
+        <p className="-mb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-gray-500 dark:text-gray-400">1 · Objetivo</p>
+        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0" role="radiogroup" aria-label="Objetivo">
           {GOALS.map((g) => (
-            <button key={g.value} type="button" role="radio" aria-checked={goal === g.value} onClick={() => pickGoal(g.value)}
-              className={`rounded-full border px-3 py-1.5 text-sm ${goal === g.value ? 'border-brand-500 bg-brand-50 font-semibold text-brand-700 dark:bg-brand-900/30 dark:text-brand-300' : 'border-gray-300 dark:border-gray-700'}`}>
+            <button key={g.value} ref={(el) => { if (el && goal === g.value) el.scrollIntoView({ inline: 'nearest', block: 'nearest' }); }} type="button" role="radio" aria-checked={goal === g.value} onClick={() => pickGoal(g.value)}
+              className={`shrink-0 rounded-[14px] border-2 px-3.5 py-2.5 text-left text-sm ${goal === g.value ? 'border-brand-400 bg-gray-100 font-bold text-brand-700 dark:bg-gray-950 dark:text-brand-400' : 'border-transparent bg-gray-100 dark:bg-gray-950'}`}>
               {g.label}
             </button>
           ))}
         </div>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <p className="-mb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-gray-500 dark:text-gray-400">2 · Ajustes</p>
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           <Field label="Nível">
             <select className="input" value={level} disabled={goal === 'iniciar'} onChange={(e) => setLevel(e.target.value as PlanLevel)}>
               {LEVELS.map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}
@@ -89,32 +91,35 @@ export default function ReadyPlans() {
               {[3, 4, 5, 6].map((d) => <option key={d} value={d}>{d} dias</option>)}
             </select>
           </Field>
-          <Field label={`Semanas (${info.minWeeks}–${info.maxWeeks})`}>
+          <Field label="Semanas" hint={`${info.minWeeks}–${info.maxWeeks}`}>
             <input className="input" type="number" min={info.minWeeks} max={info.maxWeeks} value={opts.weeks} disabled={goal === 'iniciar'} onChange={(e) => setWeeks(Number(e.target.value) || info.defWeeks)} />
           </Field>
-          <Field label="Tempo recente de 5 km (opcional)" hint="Ex.: 28:30 — gera ritmos de referência.">
+          <Field label="Tempo de 5 km (opcional)" hint="Ex.: 28:30">
             <input className="input" value={ref5k} onChange={(e) => setRef5k(e.target.value)} placeholder="28:30" disabled={goal === 'iniciar'} />
           </Field>
         </div>
-        <p className="flex items-start gap-2 text-sm text-gray-600 dark:text-gray-400"><Info size={16} className="mt-0.5 shrink-0" /> <span><b>Pré-requisito:</b> {plan.prereq} {PLAN_DISCLAIMER}</span></p>
+        <p className="flex items-start gap-2 rounded-[14px] bg-gray-100 p-3 text-[13px] text-gray-600 dark:bg-gray-950 dark:text-gray-400"><Info size={16} className="mt-0.5 shrink-0" /> <span><b>Pré-requisito:</b> {plan.prereq} {PLAN_DISCLAIMER}</span></p>
       </div>
 
       <Section title={plan.title}>
+        <div className="mb-3 grid grid-cols-3 gap-2.5">
+          {[[String(plan.weeks.length), 'SEMANAS'], [String(plan.workouts.length), 'TREINOS'], [plan.totalKm > 0 ? `${plan.totalKm}` : '—', 'KM NO TOTAL']].map(([v, l]) => (
+            <div key={l} className="rounded-[14px] bg-gray-100 p-3 dark:bg-gray-950"><p className="font-display text-[34px] leading-none">{v}</p><p className="mt-0.5 text-[11px] tracking-[0.06em] text-gray-500 dark:text-gray-400">{l}</p></div>
+          ))}
+        </div>
         <div className="mb-3 flex flex-wrap gap-2 text-sm">
-          <Badge tone="orange">{plan.workouts.length} treinos</Badge>
-          {plan.totalKm > 0 && <Badge tone="blue">≈ {plan.totalKm} km no total</Badge>}
           {plan.paceNote && <Badge tone="green">{plan.paceNote}</Badge>}
           {ref5kS == null && ref5k.trim() && <Badge tone="red">Tempo inválido (use mm:ss)</Badge>}
         </div>
         <div className="space-y-2">
           {plan.weeks.map((w, i) => (
-            <div key={w.week} className="rounded-lg border border-gray-200 dark:border-gray-800">
-              <button type="button" className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm" onClick={() => setOpenWeek(openWeek === i ? null : i)} aria-expanded={openWeek === i}>
-                <span className="font-semibold">Semana {w.week} <span className="font-normal text-gray-500">· {w.phase}</span></span>
-                <span className="text-gray-500">{w.km > 0 ? `${w.km} km · ` : ''}{w.sessions} treinos</span>
+            <div key={w.week} className="overflow-hidden rounded-[14px] bg-gray-100 dark:bg-gray-950">
+              <button type="button" className="flex w-full items-center justify-between gap-2 px-3.5 py-3 text-left text-sm" onClick={() => setOpenWeek(openWeek === i ? null : i)} aria-expanded={openWeek === i}>
+                <span className="min-w-0"><span className="block font-display text-xl leading-tight">Semana {w.week}</span><span className="block truncate text-xs text-gray-500">{w.phase}</span></span>
+                <span className="shrink-0 text-right text-xs text-gray-500"><span className="block font-display text-xl text-brand-600 dark:text-brand-400">{w.km > 0 ? `${w.km} km` : `${w.sessions} treinos`}</span>{w.km > 0 ? `${w.sessions} treinos` : null}</span>
               </button>
               {openWeek === i && (
-                <ul className="divide-y divide-gray-100 border-t border-gray-100 text-sm dark:divide-gray-800 dark:border-gray-800">
+                <ul className="divide-y divide-gray-200 border-t border-gray-200 text-sm dark:divide-gray-800 dark:border-gray-800">
                   {weekWorkouts(i).map((x, j) => (
                     <li key={j} className="px-3 py-2">
                       <p className="font-medium">{WEEKDAYS[x.dayOffset % 7]} · {sportOf(x.fields.sport).emoji} {x.fields.name}</p>
@@ -131,7 +136,7 @@ export default function ReadyPlans() {
         </div>
       </Section>
 
-      <Section title="Agendar para atletas">
+      <Section title="3 · Agendar para atletas">
         <div className="space-y-4">
           <Field label="Início (a semana 1 começa na segunda-feira)" hint={monday ? undefined : 'Escolha uma segunda-feira: o plano foi montado a partir dela.'}>
             <input className="input max-w-xs" type="date" value={start} onChange={(e) => setStart(e.target.value)} />

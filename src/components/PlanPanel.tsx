@@ -69,7 +69,7 @@ export default function PlanPanel({ athleteId, professorId }: { athleteId: strin
       <p className="mb-3 text-sm text-gray-500 dark:text-gray-400">
         Envie uma planilha de treinamento em PDF (como a de TAF) ou uma <b>foto/print</b> dela: o RunCoach lê o arquivo no seu navegador (PDF escaneado e foto usam reconhecimento de texto, OCR), mostra o resultado para você conferir e <b>corrigir</b>, e salva o plano completo para o atleta ver no app.
       </p>
-      {reading && <p className="mb-3 rounded-lg bg-brand-50 p-2 text-sm text-brand-700 dark:bg-brand-950/30" role="status">{progress || 'Lendo o arquivo…'} (a primeira leitura por OCR pode levar de 10 a 60 segundos)</p>}
+      {reading && <p className="mb-3 rounded-lg bg-brand-50 p-2 text-sm text-brand-700 dark:bg-brand-500/10 dark:text-brand-300" role="status">{progress || 'Lendo o arquivo…'} (a primeira leitura por OCR pode levar de 10 a 60 segundos)</p>}
       {loading && !plans ? <Spinner /> : error ? <ErrorBox message={error} onRetry={reload} /> : !plans?.length ? (
         <EmptyState title="Nenhum plano importado" text="Clique em “Importar PDF” para começar." />
       ) : (

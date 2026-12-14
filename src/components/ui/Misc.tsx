@@ -1,3 +1,4 @@
+import heroRun from '../../assets/hero-run.jpg';
 import type { ReactNode } from 'react';
 import clsx from 'clsx';
 import { AlertTriangle, Loader2, Inbox } from 'lucide-react';
@@ -41,13 +42,28 @@ export function EmptyState({ title, text, action, icon }: { title: string; text?
 
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {
   return (
-    <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
-      <div>
-        <h1 className="font-display text-4xl uppercase leading-none tracking-wide">{title}</h1>
-        {subtitle && <p className="mt-0.5 text-sm text-gray-500 dark:text-gray-400">{subtitle}</p>}
+    <>
+      {/* Celular: faixa com foto, igual ao modelo E */}
+      <div className="relative -mx-4 -mt-5 mb-4 h-[190px] overflow-hidden rounded-b-3xl sm:-mx-6 lg:hidden dark:rounded-none">
+        <img src={heroRun} alt="" aria-hidden className="absolute inset-0 h-full w-full object-cover" />
+        <div aria-hidden className="absolute inset-0 bg-gradient-to-b from-gray-950/20 via-gray-950/10 to-gray-950" />
+        <span className="absolute left-5 top-[calc(1.5rem+env(safe-area-inset-top))] text-[13px] font-semibold tracking-[0.14em] text-white">RUNCOACH</span>
+        <div className="absolute inset-x-5 bottom-3 flex flex-col gap-1 text-white">
+          {subtitle && <span className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-400">{subtitle}</span>}
+          <h1 className="font-display text-[44px] leading-none">{title}</h1>
+        </div>
       </div>
-      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
-    </div>
+      {actions && <div className="mb-4 flex flex-wrap gap-2 lg:hidden">{actions}</div>}
+
+      {/* Computador */}
+      <div className="mb-5 hidden flex-wrap items-start justify-between gap-3 lg:flex">
+        <div>
+          <h1 className="font-display text-4xl uppercase leading-none tracking-wide">{title}</h1>
+          {subtitle && <p className="mt-0.5 text-sm text-gray-500 dark:text-gray-400">{subtitle}</p>}
+        </div>
+        {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+      </div>
+    </>
   );
 }
 

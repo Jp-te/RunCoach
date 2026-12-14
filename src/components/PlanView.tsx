@@ -73,7 +73,7 @@ function Weeks({ s, si, edit }: { s: Extract<PlanSection, { type: 'weeks' }>; si
           </div>
           <div className="grid gap-2 md:grid-cols-3">
             {s.columns.map((col, i) => (
-              <div key={i} className={isSimulado(r.cells[i] ?? '') ? 'rounded-lg border border-brand-300 bg-brand-50 p-2 dark:border-brand-700 dark:bg-brand-950/30' : 'rounded-lg bg-gray-50 p-2 dark:bg-gray-950'}>
+              <div key={i} className={isSimulado(r.cells[i] ?? '') ? 'rounded-lg border border-brand-300 bg-brand-50 p-2 dark:border-brand-700 dark:bg-brand-500/10' : 'rounded-lg bg-gray-50 p-2 dark:bg-gray-950'}>
                 <p className="mb-0.5 flex items-center gap-1 text-xs font-bold text-gray-500"><Footprints size={12} aria-hidden /> {col}</p>
                 <p className="text-sm"><T value={r.cells[i] ?? ''} edit={edit} set={(d, v) => (sec(d).rows[ri].cells[i] = v)} /></p>
               </div>

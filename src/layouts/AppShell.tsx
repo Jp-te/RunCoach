@@ -120,12 +120,6 @@ export function AppShell({ items, roleLabel, mobileTabs, centerTab }: { items: N
       {/* Desktop */}
       <aside className="fixed inset-y-0 left-0 hidden w-64 border-r border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900 lg:block">{sidebar}</aside>
 
-      {/* Mobile: barra superior simples */}
-      <header className={clsx('sticky top-0 z-30 flex items-center justify-between border-b border-gray-200 bg-white/95 px-4 pb-2.5 pt-[calc(0.625rem+env(safe-area-inset-top))] backdrop-blur dark:border-gray-800 dark:bg-gray-900/95 lg:hidden', location.pathname === '/atleta' && 'hidden')}>
-        <Logo />
-        <span className="text-xs font-semibold uppercase tracking-wide text-gray-400">{roleLabel}</span>
-      </header>
-
       {/* Mobile: folha "Mais" */}
       {open && (
         <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Mais opções">

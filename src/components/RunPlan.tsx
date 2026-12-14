@@ -23,7 +23,7 @@ function Rich({ text }: { text: string }) {
 
 function Block({ icon, title, accent, children }: { icon: ReactNode; title: string; accent?: boolean; children: ReactNode }) {
   return (
-    <section className={`rounded-2xl border p-3 ${accent ? 'border-brand-300 bg-brand-50/60 dark:border-brand-700 dark:bg-brand-950/20' : 'border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900'}`}>
+    <section className={`rounded-2xl border p-3 ${accent ? 'border-brand-300 bg-brand-50/60 dark:border-brand-700 dark:bg-brand-500/10' : 'border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900'}`}>
       <h4 className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-gray-500 dark:text-gray-400">{icon}{title}</h4>
       {children}
     </section>

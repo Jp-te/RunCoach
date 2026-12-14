@@ -49,10 +49,11 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
         <div aria-hidden className="absolute inset-0 bg-gradient-to-b from-gray-950/20 via-gray-950/10 to-gray-950" />
         <span className="absolute left-5 top-[calc(1.5rem+env(safe-area-inset-top))] text-[13px] font-semibold tracking-[0.14em] text-white">RUNCOACH</span>
         <div className="absolute inset-x-5 bottom-3 flex flex-col gap-1 text-white">
-          {subtitle && <span className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-400">{subtitle}</span>}
+          {subtitle && subtitle.length <= 40 && <span className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-400">{subtitle}</span>}
           <h1 className="font-display text-[44px] leading-none">{title}</h1>
         </div>
       </div>
+      {subtitle && subtitle.length > 40 && <p className="-mt-1 mb-4 text-sm text-gray-500 dark:text-gray-400 lg:hidden">{subtitle}</p>}
       {actions && <div className="mb-4 flex flex-wrap gap-2 lg:hidden">{actions}</div>}
 
       {/* Computador */}

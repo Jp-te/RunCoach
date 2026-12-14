@@ -3,9 +3,9 @@ import { ChevronDown, CheckCircle2 } from 'lucide-react';
 import type { WorkoutFields } from '../types';
 import { ZONES, linesOf, parseAlternating, stepEmoji, tokenize, zoneOf, type SegKind } from '../utils/runtext';
 
-const BAR: Record<SegKind, string> = { run: 'bg-orange-400', walk: 'bg-emerald-400', fast: 'bg-red-500', rest: 'bg-sky-400' };
+const BAR: Record<SegKind, string> = { run: '#FF9442', walk: '#34D399', fast: '#EF4444', rest: '#38BDF8' };
+const DIM: Record<SegKind, string> = { run: '#5A3A22', walk: '#1F3A33', fast: '#4A1F22', rest: '#1F3342' };
 const NAME: Record<SegKind, string> = { run: 'Trote', walk: 'Caminhada', fast: 'Forte', rest: 'Descanso' };
-const EMOJI: Record<SegKind, string> = { run: '🏃', walk: '🚶', fast: '⚡', rest: '💤' };
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.max(0, Math.floor(s % 60))).padStart(2, '0')}`;
 const spoken = (label: string) => label.replace(/\bZ[1-5]\b/gi, '').replace(/\s+/g, ' ').trim();
 
@@ -64,41 +64,39 @@ export default function RunGuide({ w, elapsedS, recording, voice, speak }: Props
   const tips = linesOf(w.notes).filter((l) => !/^obs/i.test(l) && l !== l.toUpperCase());
 
   return (
-    <section className="rounded-3xl bg-white/10 p-4 ring-1 ring-white/10" aria-label="Seu treino">
-      <p className="truncate text-xs font-bold uppercase tracking-wide text-white/60">📋 {w.name}</p>
+    <section className="flex flex-col gap-3 rounded-3xl border border-gray-800 bg-gray-900 p-4" aria-label="Seu treino">
+      <p className="truncate text-xs font-bold uppercase tracking-[0.06em] text-gray-400">{w.name}</p>
 
       {alt ? (
         <>
           {done ? (
-            <p className="mt-2 flex items-center gap-2 text-xl font-extrabold text-green-300"><CheckCircle2 /> Treino do dia cumprido!</p>
+            <p className="flex items-center gap-2 text-xl font-extrabold text-green-300"><CheckCircle2 /> Treino do dia cumprido!</p>
           ) : seg && (
-            <div className="mt-2 flex items-end justify-between gap-3">
+            <div className="flex items-end justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-3xl font-black leading-none">{EMOJI[seg.kind]} {NAME[seg.kind]}</p>
-                <p className="mt-1 truncate text-sm text-white/70">{spoken(seg.label)}{zone && seg.kind === 'run' ? ` · ${ZONES[zone].name}` : ''}</p>
+                <p className="font-display text-[40px] leading-none" style={{ color: BAR[seg.kind] }}>{NAME[seg.kind]}</p>
+                <p className="mt-0.5 truncate text-[13px] text-gray-400">{spoken(seg.label)}{zone && seg.kind === 'run' ? ` · ${ZONES[zone].name}` : ''}</p>
               </div>
-              <p className="font-display text-6xl tabular-nums leading-none" aria-label="Tempo restante nesta etapa">{mmss(segLeft)}</p>
+              <p className="font-display text-[55px] tabular-nums leading-none" aria-label="Tempo restante nesta etapa">{mmss(segLeft)}</p>
             </div>
           )}
-          <div className="mt-3 flex h-3 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-valuemin={0} aria-valuemax={alt.total} aria-valuenow={Math.min(alt.total, Math.round(elapsedS / 60))} aria-label="Progresso do treino">
+          <div className="flex h-2.5 gap-0.5" role="progressbar" aria-valuemin={0} aria-valuemax={alt.total} aria-valuenow={Math.min(alt.total, Math.round(elapsedS / 60))} aria-label="Progresso do treino">
             {alt.timeline.map((s, i) => {
               const startMin = alt.timeline.slice(0, i).reduce((n, x) => n + x.minutes, 0);
               const fill = Math.max(0, Math.min(1, (elapsedS / 60 - startMin) / s.minutes));
+              const first = i === 0, last = i === alt.timeline.length - 1;
               return (
-                <span key={i} className={`relative h-full ${i > 0 ? 'border-l border-gray-900/60' : ''}`} style={{ width: `${(100 * s.minutes) / alt.total}%` }}>
-                  <span className={`absolute inset-y-0 left-0 ${BAR[s.kind]} ${fill < 1 && fill > 0 ? 'animate-pulse' : ''}`} style={{ width: `${fill * 100}%` }} />
-                  <span className={`absolute inset-0 ${BAR[s.kind]} opacity-25`} />
-                </span>
+                <span key={i} style={{ flex: s.minutes, background: fill >= 1 ? BAR[s.kind] : `linear-gradient(90deg, ${BAR[s.kind]} ${fill * 100}%, ${DIM[s.kind]} ${fill * 100}%)`, borderRadius: `${first ? 5 : 0}px ${last ? 5 : 0}px ${last ? 5 : 0}px ${first ? 5 : 0}px` }} />
               );
             })}
           </div>
-          <div className="mt-1.5 flex justify-between text-xs text-white/60">
+          <div className="flex justify-between text-xs text-gray-400">
             <span>{next ? `Depois: ${next.minutes} min ${NAME[next.kind].toLowerCase()}` : done ? '' : 'Última etapa'}</span>
             <span>{Math.min(alt.total, Math.floor(elapsedS / 60))} / {alt.total} min</span>
           </div>
         </>
       ) : (
-        <ul className={`mt-2 space-y-1.5 ${open ? '' : 'max-h-[4.5rem] overflow-hidden'}`}>
+        <ul className={`space-y-1.5 ${open ? '' : 'max-h-[4.5rem] overflow-hidden'}`}>
           {lines.map((l, i) => (
             <li key={i} className="flex gap-2 text-[15px] leading-snug"><span aria-hidden>{stepEmoji(l)}</span><span><Rich text={l} /></span></li>
           ))}

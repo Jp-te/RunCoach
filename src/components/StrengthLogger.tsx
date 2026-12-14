@@ -1,7 +1,7 @@
 import heroGym from '../assets/hero-gym.jpg';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, ChevronLeft, Minus, Plus, SkipForward, Trophy } from 'lucide-react';
+import { Check, ChevronLeft, Minus, Plus, Trophy } from 'lucide-react';
 import type { Exercise, LogStatus, StrengthEntry, WorkoutLog } from '../types';
 import type { LogInput } from '../services/training';
 import { Button } from './ui/Button';
@@ -77,6 +77,7 @@ export default function StrengthLogger({ workoutId, title, planned, history, ini
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [adding, setAdding] = useState('');
+  const [ci, setCi] = useState(0);
   const saved = useRef(false);
 
   // relógio + descanso
@@ -181,71 +182,107 @@ export default function StrengthLogger({ workoutId, title, planned, history, ini
   }
 
   const pct = nTotal ? Math.round((nDone / nTotal) * 100) : 0;
+  const cur = Math.min(ci, Math.max(0, entries.length - 1));
+  const ce = entries[cur];
+  const nextE = entries[cur + 1];
+  const activeSet = ce ? ce.sets.findIndex((x) => !x.done) : -1;
+  const mmss = (t: number) => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
 
   return createPortal(
-    <div className="fixed inset-0 z-[60] flex flex-col bg-gray-50 text-gray-900 dark:bg-gray-950 dark:text-gray-100" role="dialog" aria-modal="true" aria-label={`Registrar musculação: ${title}`}>
+    <div className="dark fixed inset-0 z-[60] flex flex-col bg-gray-950 text-gray-100" role="dialog" aria-modal="true" aria-label={`Registrar musculação: ${title}`}>
+      {step === 'summary' && (
       <header className="relative isolate overflow-hidden border-b border-gray-200 bg-white px-3 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] dark:border-gray-800 dark:bg-gray-900">
         <img src={heroGym} alt="" aria-hidden className="absolute inset-0 -z-10 h-full w-full object-cover opacity-25 mix-blend-luminosity" />
         <div className="flex items-center gap-2">
-          <button className="rounded-xl p-2 hover:bg-gray-100 dark:hover:bg-gray-800" onClick={step === 'summary' ? () => setStep('work') : close} aria-label="Voltar"><ChevronLeft size={22} /></button>
+          <button className="rounded-xl p-2 hover:bg-gray-100 dark:hover:bg-gray-800" onClick={() => setStep('work')} aria-label="Voltar"><ChevronLeft size={22} /></button>
           <div className="min-w-0 flex-1">
             <p className="truncate font-display text-3xl uppercase leading-none tracking-wide">🏋️ {title}</p>
             <p className="text-xs text-gray-500">{formatDuration(elapsed)} · {nDone}/{nTotal} séries</p>
           </div>
-          {step === 'work' && <Button size="sm" onClick={() => setStep('summary')} disabled={nDone === 0}>Finalizar</Button>}
         </div>
         <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-800" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Séries feitas"><div className="h-full rounded-full bg-brand-500 transition-all" style={{ width: `${pct}%` }} /></div>
       </header>
+      )}
 
       {step === 'work' ? (
-        <div className="flex-1 space-y-4 overflow-y-auto p-3 pb-40">
-          {entries.length === 0 && <p className="rounded-2xl bg-white p-4 text-sm text-gray-600 dark:bg-gray-900 dark:text-gray-300">Seu professor não listou exercícios para este treino. Adicione os que você fez abaixo.</p>}
-          {entries.map((e, ei) => {
-            const allDone = e.sets.length > 0 && e.sets.every((s) => s.done);
-            const lastLoad = last[e.name.toLowerCase()];
-            return (
-              <section key={ei} className={`rounded-2xl border bg-white p-3 shadow-sm dark:bg-gray-900 ${allDone ? 'border-green-400 dark:border-green-700' : 'border-gray-200 dark:border-gray-800'}`}>
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <h3 className="font-display text-3xl uppercase leading-none tracking-wide">{allDone && <span className="mr-1 text-green-600">✓</span>}{e.name}</h3>
-                    {e.planned && <p className="text-xs text-gray-500">Plano: {e.planned.sets}×{e.planned.reps}{e.planned.load ? ` · ${e.planned.load}` : ''}{e.planned.rest_s != null ? ` · desc. ${formatRest(e.planned.rest_s)}` : ''}</p>}
-                    {e.planned?.notes && <p className="text-xs italic text-gray-500">{e.planned.notes}</p>}
-                    {lastLoad != null && <p className="text-xs text-sky-600 dark:text-sky-400">Última vez: {fmtNum(lastLoad)} kg</p>}
-                  </div>
-                </div>
-                <div className="mt-2 grid grid-cols-[2rem_1fr_1fr_3rem] items-center gap-x-2 gap-y-2 text-center">
-                  <span className="text-[11px] font-semibold uppercase text-gray-400">Sér.</span>
-                  <span className="text-[11px] font-semibold uppercase text-gray-400">Carga (kg)</span>
-                  <span className="text-[11px] font-semibold uppercase text-gray-400">Reps</span>
-                  <span aria-hidden />
-                  {e.sets.map((s, si) => (
-                    <div key={si} className="contents">
-                      <span className="text-sm font-bold text-gray-500">{si + 1}</span>
-                      <input className={`input text-center font-display text-3xl tracking-wide ${s.done ? 'opacity-60' : ''}`} inputMode="decimal" value={s.load} onChange={(ev) => patchSet(ei, si, { load: ev.target.value })} placeholder={e.planned && parseLoadKg(e.planned.load) == null ? 'corp.' : '—'} aria-label={`${e.name}, série ${si + 1}, carga em kg`} />
-                      <input className={`input text-center font-display text-3xl tracking-wide ${s.done ? 'opacity-60' : ''}`} inputMode="numeric" value={s.reps} onChange={(ev) => patchSet(ei, si, { reps: ev.target.value.replace(/\D/g, '') })} placeholder="—" aria-label={`${e.name}, série ${si + 1}, repetições`} />
-                      <button type="button" onClick={() => toggle(ei, si)} aria-pressed={s.done} aria-label={`Série ${si + 1} ${s.done ? 'feita' : 'não feita'}`}
-                        className={`flex h-12 w-12 items-center justify-center rounded-xl border-2 transition ${s.done ? 'border-green-500 bg-green-500 text-white' : 'border-gray-300 text-transparent hover:border-green-400 dark:border-gray-600'}`}>
-                        <Check size={22} strokeWidth={3} />
+        <>
+          <div className="relative h-[230px] shrink-0">
+            <div aria-hidden className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `linear-gradient(180deg, rgba(11,13,16,0.2) 0%, rgb(11,13,16) 100%), url(${heroGym})` }} />
+            <div className="absolute inset-x-4 top-[max(1.25rem,env(safe-area-inset-top))] flex items-center gap-2.5">
+              <button className="flex h-11 w-11 items-center justify-center rounded-full border border-[#3A4552] bg-gray-950/50" onClick={close} aria-label="Voltar"><ChevronLeft size={22} /></button>
+              <span className="flex-1 text-[13px] uppercase tracking-[0.06em] text-gray-300">{mmss(elapsed)} · {nDone} de {nTotal} séries</span>
+              <button className="h-10 rounded-[14px] bg-brand-500 px-4 text-sm font-bold text-on-brand disabled:opacity-40" onClick={() => setStep('summary')} disabled={nDone === 0}>Finalizar</button>
+            </div>
+            {ce && (
+              <div className="absolute inset-x-5 bottom-0 flex flex-col gap-1.5">
+                <span className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-400">Exercício {cur + 1} de {entries.length}{ce.planned ? ` · ${ce.planned.sets} × ${ce.planned.reps}` : ''}{ce.planned?.rest_s != null ? ` · desc. ${formatRest(ce.planned.rest_s)}` : ''}</span>
+                <h1 className="font-display text-[38px] leading-[1.1]">{ce.name}</h1>
+                <span className="text-sm text-gray-400">{last[ce.name.toLowerCase()] != null ? `Última vez: ${fmtNum(last[ce.name.toLowerCase()])} kg` : ce.planned?.load ? `Carga: ${ce.planned.load}` : 'Sem registro anterior'}</span>
+              </div>
+            )}
+          </div>
+
+          <div className="flex-1 space-y-2 overflow-y-auto px-5 pb-52 pt-5">
+            {entries.length === 0 && <p className="rounded-2xl bg-gray-900 p-4 text-sm text-gray-300">Seu professor não listou exercícios para este treino. Adicione os que você fez abaixo.</p>}
+            {ce && (
+              <>
+                {ce.planned?.notes && <p className="pb-1 text-xs italic text-gray-400">{ce.planned.notes}</p>}
+                <div className="grid grid-cols-[32px_minmax(0,1fr)_minmax(0,1fr)_52px] gap-2.5 text-center text-[11px] font-semibold tracking-[0.1em] text-gray-400"><span>Nº</span><span>KG</span><span>REPS</span><span /></div>
+                {ce.sets.map((x, si) => {
+                  const active = si === activeSet;
+                  const box = `h-[52px] w-full min-w-0 rounded-[14px] bg-gray-900 text-center font-display text-[32px] outline-none ${active ? 'border-2 border-brand-400' : 'border-2 border-transparent'} ${x.done ? '' : active ? '' : 'text-gray-400'}`;
+                  return (
+                    <div key={si} className={`grid grid-cols-[32px_minmax(0,1fr)_minmax(0,1fr)_52px] items-center gap-2.5 ${x.done ? 'opacity-65' : ''}`}>
+                      <span className={`text-center font-display text-[25px] ${active ? 'text-brand-400' : x.done ? '' : 'text-gray-400'}`}>{si + 1}</span>
+                      <input className={box} inputMode="decimal" value={x.load} onChange={(ev) => patchSet(cur, si, { load: ev.target.value })} placeholder={ce.planned && parseLoadKg(ce.planned.load) == null ? 'corp.' : '—'} aria-label={`${ce.name}, série ${si + 1}, carga em kg`} />
+                      <input className={box} inputMode="numeric" value={x.reps} onChange={(ev) => patchSet(cur, si, { reps: ev.target.value.replace(/\D/g, '') })} placeholder="—" aria-label={`${ce.name}, série ${si + 1}, repetições`} />
+                      <button type="button" onClick={() => toggle(cur, si)} aria-pressed={x.done} aria-label={`Série ${si + 1} ${x.done ? 'feita' : 'não feita'}`}
+                        className={`flex h-[52px] w-[52px] items-center justify-center rounded-[14px] ${x.done ? 'bg-[#6FB58A] text-gray-950' : 'border-2 border-[#3A4552] text-transparent'}`}>
+                        <Check size={24} strokeWidth={3} />
                       </button>
                     </div>
-                  ))}
+                  );
+                })}
+                <div className="flex gap-2 pt-1">
+                  <button type="button" className="flex h-10 flex-1 items-center justify-center gap-1 rounded-[14px] bg-gray-900 text-sm font-semibold text-gray-300" onClick={() => addSet(cur)}><Plus size={15} /> Série</button>
+                  <button type="button" className="flex h-10 items-center justify-center gap-1 rounded-[14px] bg-gray-900 px-4 text-sm font-semibold text-gray-300 disabled:opacity-40" onClick={() => removeSet(cur)} disabled={ce.sets.length <= 1} aria-label="Remover última série"><Minus size={15} /></button>
                 </div>
-                <div className="mt-2 flex gap-2">
-                  <button type="button" className="flex min-h-[40px] flex-1 items-center justify-center gap-1 rounded-xl bg-gray-100 text-sm font-semibold dark:bg-gray-800" onClick={() => addSet(ei)}><Plus size={15} /> Série</button>
-                  <button type="button" className="flex min-h-[40px] items-center justify-center gap-1 rounded-xl bg-gray-100 px-4 text-sm font-semibold disabled:opacity-40 dark:bg-gray-800" onClick={() => removeSet(ei)} disabled={e.sets.length <= 1} aria-label="Remover última série"><Minus size={15} /></button>
-                </div>
-              </section>
-            );
-          })}
+              </>
+            )}
 
-          <div className="rounded-2xl border border-dashed border-gray-300 p-3 dark:border-gray-700">
-            <datalist id="strength-names">{EXERCISE_NAMES.map((n) => <option key={n} value={n} />)}</datalist>
-            <div className="flex gap-2">
-              <input className="input flex-1" list="strength-names" value={adding} onChange={(ev) => setAdding(ev.target.value)} placeholder="Adicionar exercício extra" aria-label="Nome do exercício extra" onKeyDown={(ev) => ev.key === 'Enter' && (ev.preventDefault(), addExercise(adding))} />
-              <Button variant="secondary" onClick={() => addExercise(adding)} disabled={!adding.trim()}><Plus size={16} /></Button>
-            </div>
+            {(!nextE) && (
+              <div className="mt-4 rounded-[14px] border border-dashed border-gray-800 p-3">
+                <datalist id="strength-names">{EXERCISE_NAMES.map((n) => <option key={n} value={n} />)}</datalist>
+                <div className="flex gap-2">
+                  <input className="input flex-1" list="strength-names" value={adding} onChange={(ev) => setAdding(ev.target.value)} placeholder="Adicionar exercício extra" aria-label="Nome do exercício extra" onKeyDown={(ev) => ev.key === 'Enter' && (ev.preventDefault(), addExercise(adding))} />
+                  <Button variant="secondary" onClick={() => addExercise(adding)} disabled={!adding.trim()}><Plus size={16} /></Button>
+                </div>
+              </div>
+            )}
           </div>
-        </div>
+
+          <div className="fixed inset-x-5 bottom-[max(1.5rem,env(safe-area-inset-bottom))] z-[61] flex flex-col gap-2.5">
+            <div className="flex items-center justify-between gap-3 text-[13px] text-gray-400">
+              {cur > 0 ? <button type="button" onClick={() => setCi(cur - 1)} className="font-semibold">‹ Anterior</button> : <span />}
+              {nextE
+                ? <button type="button" onClick={() => setCi(cur + 1)} className="min-w-0 truncate text-right font-semibold">Depois: {nextE.name}{nextE.planned ? ` · ${nextE.planned.sets} × ${nextE.planned.reps}` : ''} ›</button>
+                : entries.length > 0 ? <span>Último exercício</span> : <span />}
+            </div>
+            {restEnd != null ? (
+              <div className="relative flex h-[68px] items-center gap-2.5 overflow-hidden rounded-[14px] bg-[#F4F6F8] pl-[18px] pr-3 text-gray-950" role="timer" aria-live="off">
+                <div className="absolute inset-y-0 left-0 bg-brand-500/25" style={{ width: `${restTotal ? (100 * (restTotal - restLeft)) / restTotal : 0}%` }} />
+                <div className="relative flex flex-1 flex-col"><span className="text-[11px] font-bold tracking-[0.12em] text-[#3D4651]">DESCANSO</span><span className="font-display text-[38px] leading-[1.05] tabular-nums">{mmss(restLeft)}</span></div>
+                <button type="button" className="relative h-[42px] rounded-[14px] border border-gray-950 px-3.5 text-sm font-bold" onClick={() => { setRestEnd((r) => (r ?? Date.now()) + 15000); setRestTotal((t) => t + 15); }}>+15 s</button>
+                <button type="button" className="relative h-[42px] rounded-[14px] bg-gray-950 px-4 text-sm font-bold text-[#F4F6F8]" onClick={() => setRestEnd(null)}>Pular</button>
+              </div>
+            ) : (
+              <button type="button" className="h-[68px] rounded-[14px] bg-[#F4F6F8] px-[18px] text-left text-gray-950 disabled:opacity-60" disabled={!ce || activeSet < 0} onClick={() => activeSet >= 0 && toggle(cur, activeSet)}>
+                <span className="block text-[11px] font-bold tracking-[0.12em] text-[#3D4651]">{activeSet >= 0 ? `SÉRIE ${activeSet + 1}` : 'EXERCÍCIO COMPLETO'}</span>
+                <span className="block font-display text-[30px] leading-[1.05]">{activeSet >= 0 ? 'Marcar como feita' : nextE ? 'Vá para o próximo' : 'Toque em Finalizar'}</span>
+              </button>
+            )}
+          </div>
+        </>
       ) : (
         <div className="flex-1 space-y-4 overflow-y-auto p-4 pb-28">
           <div className="rounded-3xl bg-gradient-to-br from-green-600 to-emerald-700 p-5 text-white shadow-lg">
@@ -292,17 +329,6 @@ export default function StrengthLogger({ workoutId, title, planned, history, ini
         </div>
       )}
 
-      {/* descanso */}
-      {step === 'work' && restEnd != null && (
-        <div className="fixed inset-x-3 bottom-[max(1rem,env(safe-area-inset-bottom))] z-[61] overflow-hidden rounded-2xl bg-gray-900 text-white shadow-2xl dark:bg-white dark:text-gray-900" role="timer" aria-live="off">
-          <div className="absolute inset-y-0 left-0 bg-brand-500/40" style={{ width: `${restTotal ? (100 * (restTotal - restLeft)) / restTotal : 0}%` }} />
-          <div className="relative flex items-center gap-3 px-4 py-3">
-            <div className="flex-1"><p className="text-xs font-semibold uppercase opacity-70">Descanso</p><p className="font-display text-5xl tabular-nums">{formatDuration(restLeft)}</p></div>
-            <button type="button" className="rounded-xl bg-white/15 px-3 py-2 text-sm font-bold dark:bg-gray-900/10" onClick={() => { setRestEnd((r) => (r ?? Date.now()) + 15000); setRestTotal((t) => t + 15); }}>+15s</button>
-            <button type="button" className="flex items-center gap-1 rounded-xl bg-white px-3 py-2 text-sm font-bold text-gray-900 dark:bg-gray-900 dark:text-white" onClick={() => setRestEnd(null)}><SkipForward size={16} /> Pular</button>
-          </div>
-        </div>
-      )}
       {step === 'summary' && (
         <div className="fixed inset-x-0 bottom-0 z-[61] border-t border-gray-200 bg-white p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] dark:border-gray-800 dark:bg-gray-900">
           <Button className="w-full" onClick={save} loading={busy}>Salvar treino</Button>

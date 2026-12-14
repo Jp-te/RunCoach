@@ -289,7 +289,7 @@ export default function Recorder() {
   const target = wk?.distance_m ?? null;
   const kmFrac = (dist % 1000) / 1000;
   const progress = target ? Math.min(1, dist / target) : kmFrac;
-  const R = 112, C = 2 * Math.PI * R;
+  
   const liveRoute = (() => {
     const pts = track.pts;
     if (pts.length < 2) return '';
@@ -385,70 +385,69 @@ export default function Recorder() {
       )}
 
       {(phase === 'recording' || phase === 'paused') && (
-        <div className="fixed inset-0 z-[45] overflow-y-auto bg-gradient-to-b from-gray-950 to-gray-900 text-white"><div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-64 bg-cover bg-center opacity-30" style={{ backgroundImage: `url(${heroRun})`, WebkitMaskImage: 'linear-gradient(to bottom, black, transparent)', maskImage: 'linear-gradient(to bottom, black, transparent)' }} /><div className="relative mx-auto max-w-md space-y-5 px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-[calc(1.25rem+env(safe-area-inset-top))]">
-          <div className="flex items-center justify-between">
-            <span className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wide ${phase === 'recording' ? 'bg-red-500/20 text-red-300' : 'bg-amber-500/20 text-amber-300'}`}>
-              <span className={`h-2 w-2 rounded-full ${phase === 'recording' ? 'animate-pulse bg-red-500' : 'bg-amber-400'}`} />{phase === 'recording' ? 'Gravando' : 'Pausado'}
-            </span>
-            <span className="flex items-center gap-2 text-sm font-semibold text-white/70"><span className={`h-2.5 w-2.5 rounded-full ${gpsDot}`} aria-hidden /> GPS · {sp.emoji} {sp.label.split(' / ')[0]}</span>
-          </div>
-
-          {wk && <RunGuide w={wk} elapsedS={elapsed} recording={phase === 'recording'} voice={voice} speak={speak} />}
-
-          <div className={`relative mx-auto flex items-center justify-center ${wk ? 'h-[210px] w-[210px]' : 'h-[280px] w-[280px]'}`}>
-            <svg viewBox="0 0 260 260" className="absolute inset-0 -rotate-90" aria-hidden>
-              <circle cx="130" cy="130" r={R} fill="none" stroke="rgba(255,255,255,.1)" strokeWidth="14" />
-              <circle cx="130" cy="130" r={R} fill="none" strokeWidth="14" strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C * (1 - progress)} style={{ stroke: 'rgb(var(--brand-400))', transition: 'stroke-dashoffset .8s ease' }} />
-            </svg>
-            <div className="text-center">
-              <p className={`font-display ${wk ? 'text-8xl' : 'text-[9rem]'} tabular-nums leading-none`} aria-label="Distância em quilômetros">{(dist / 1000).toFixed(2)}</p>
-              <p className="mt-1 text-lg font-semibold text-white/60">quilômetros</p>
-              <p className="mt-1 text-xs font-semibold text-brand-300">{target ? `${Math.round(progress * 100)}% de ${formatDistance(target)}` : `Km ${track.splits.length + 1} em andamento`}</p>
+        <div className="fixed inset-0 z-[45] overflow-y-auto bg-gray-950 text-gray-100">
+          <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[220px] bg-cover bg-center" style={{ backgroundImage: `linear-gradient(180deg, rgba(11,13,16,0.15) 0%, rgb(11,13,16) 100%), url(${heroRun})` }} />
+          <div className="relative mx-auto flex max-w-md flex-col gap-3.5 px-4 pb-40 pt-[calc(1.5rem+env(safe-area-inset-top))]">
+            <div className="flex items-center justify-between">
+              <span className={`inline-flex items-center gap-2 rounded-full px-3 py-[7px] text-xs font-bold uppercase tracking-[0.08em] ${phase === 'recording' ? 'bg-[#3A1518] text-[#FF9A9A]' : 'bg-amber-500/20 text-amber-300'}`}>
+                <span className={`h-2 w-2 rounded-full ${phase === 'recording' ? 'animate-pulse bg-[#FF5C5C]' : 'bg-amber-400'}`} />{phase === 'recording' ? 'Gravando' : 'Pausado'}
+              </span>
+              <span className="inline-flex items-center gap-2 text-[13px] text-gray-400"><span className={`h-[9px] w-[9px] rounded-full ${gpsDot}`} aria-hidden />GPS · {sp.label.split(' / ')[0]}</span>
             </div>
-          </div>
 
-          <dl className="grid grid-cols-3 gap-2 text-center">
-            {[['Tempo', formatDuration(Math.round(elapsed))], ['Ritmo atual', cur ? formatPace(cur) : '—'], ['Ritmo médio', avg ? formatPace(avg) : '—']].map(([k, v]) => (
-              <div key={k} className="rounded-2xl bg-white/5 py-3"><dt className="text-[11px] font-semibold uppercase tracking-wide text-white/50">{k}</dt><dd className="mt-0.5 font-display text-3xl tracking-wide tabular-nums">{v}</dd></div>
-            ))}
-          </dl>
+            <div className={wk ? 'mt-14' : 'mt-14'}>{wk && <RunGuide w={wk} elapsedS={elapsed} recording={phase === 'recording'} voice={voice} speak={speak} />}</div>
 
-          {liveRoute && liveEnd && (
-            <svg viewBox="0 0 300 140" className="w-full rounded-2xl bg-white/5" role="img" aria-label="Seu trajeto até agora">
-              <polyline points={liveRoute} fill="none" style={{ stroke: 'rgb(var(--brand-400))' }} strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
-              <circle cx={liveEnd[0]} cy={liveEnd[1]} r="9" style={{ fill: 'rgb(var(--brand-400))' }} opacity=".35"><animate attributeName="r" values="6;14;6" dur="1.6s" repeatCount="indefinite" /></circle>
-              <circle cx={liveEnd[0]} cy={liveEnd[1]} r="5" fill="#fff" />
-            </svg>
-          )}
+            <div className={`flex flex-col items-center pt-1.5 ${wk ? '' : 'mt-14'}`}>
+              <p className="font-display text-[130px] leading-[0.95] tracking-[-0.03em] tabular-nums" aria-label="Distância em quilômetros">{(dist / 1000).toFixed(2).replace('.', ',')}</p>
+              <p className="mt-1 text-[15px] font-semibold text-gray-400">quilômetros</p>
+              {target ? <p className="mt-1 text-xs font-semibold text-brand-400">{Math.round(progress * 100)}% de {formatDistance(target)}</p> : null}
+            </div>
 
-          {gpsMsg && <p role="status" className="flex items-center justify-center gap-1 rounded-xl bg-amber-500/15 py-2 text-sm font-semibold text-amber-200"><MapPin size={14} /> {gpsMsg}</p>}
-
-          {track.splits.length > 0 && (
-            <div className="flex gap-2 overflow-x-auto pb-1" aria-label="Parciais por quilômetro">
-              {track.splits.map((x) => (
-                <div key={x.km} className={`shrink-0 rounded-xl px-3 py-2 text-center ${x.pace_s === bestKm ? 'bg-green-500/20 text-green-200' : 'bg-white/5'}`}>
-                  <p className="text-[11px] font-semibold text-white/50">KM {x.km}</p>
-                  <p className="font-extrabold tabular-nums">{formatPace(x.pace_s)}</p>
-                </div>
+            <dl className="grid grid-cols-3 rounded-[20px] border border-gray-800 bg-gray-900 text-center">
+              {[['Tempo', formatDuration(Math.round(elapsed))], ['Ritmo', cur ? formatPace(cur).replace('/km', '') : '—'], ['Médio', avg ? formatPace(avg).replace('/km', '') : '—']].map(([k, v], i) => (
+                <div key={k} className={`px-1 py-3 ${i === 1 ? 'border-x border-gray-800' : ''}`}><dt className="text-[11px] uppercase tracking-[0.06em] text-gray-400">{k}</dt><dd className="font-display text-[30px] leading-tight tabular-nums">{v}</dd></div>
               ))}
-            </div>
-          )}
+            </dl>
 
-          <div className="sticky bottom-0 -mx-4 flex items-center justify-center gap-8 bg-gradient-to-t from-gray-900 via-gray-900/95 to-transparent px-4 pb-1 pt-4">
-            {phase === 'recording' ? (
-              <button onClick={pause} aria-label="Pausar" className="flex h-20 w-20 items-center justify-center rounded-full bg-white text-gray-900 shadow-xl transition active:scale-90"><Pause size={34} fill="currentColor" /></button>
-            ) : (
-              <button onClick={resume} aria-label="Continuar" className="flex h-20 w-20 items-center justify-center rounded-full bg-brand-500 text-on-brand shadow-xl transition active:scale-90"><Play size={34} fill="currentColor" /></button>
+            {liveRoute && liveEnd && (
+              <div className="h-[120px] overflow-hidden rounded-[20px] border border-gray-800 bg-gray-900">
+                <svg viewBox="0 0 300 140" className="h-full w-full" role="img" aria-label="Seu trajeto até agora">
+                  <polyline points={liveRoute} fill="none" style={{ stroke: 'rgb(var(--brand-400))' }} strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
+                  <circle cx={liveEnd[0]} cy={liveEnd[1]} r="9" style={{ fill: 'rgb(var(--brand-400))' }} opacity=".35"><animate attributeName="r" values="6;14;6" dur="1.6s" repeatCount="indefinite" /></circle>
+                  <circle cx={liveEnd[0]} cy={liveEnd[1]} r="5" fill="#F4F6F8" />
+                </svg>
+              </div>
             )}
-            <div className="flex flex-col items-center gap-1">
-              <button onPointerDown={holdStart} onPointerUp={holdEnd} onPointerLeave={holdEnd} onPointerCancel={holdEnd} onKeyDown={(e) => { if (e.key === 'Enter') finish(); }} aria-label="Segure para finalizar" className="relative flex h-20 w-20 touch-none select-none items-center justify-center rounded-full bg-red-600 text-white shadow-xl">
+
+            {gpsMsg && <p role="status" className="flex items-center justify-center gap-1 rounded-xl bg-amber-500/15 py-2 text-sm font-semibold text-amber-200"><MapPin size={14} /> {gpsMsg}</p>}
+
+            {track.splits.length > 0 && (
+              <div className="flex gap-2 overflow-x-auto pb-1" aria-label="Parciais por quilômetro">
+                {track.splits.map((x) => (
+                  <div key={x.km} className={`shrink-0 rounded-xl px-3 py-2 text-center ${x.pace_s === bestKm ? 'bg-green-500/20 text-green-200' : 'bg-gray-900'}`}>
+                    <p className="text-[11px] font-semibold text-gray-400">KM {x.km}</p>
+                    <p className="font-extrabold tabular-nums">{formatPace(x.pace_s)}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="fixed inset-x-0 bottom-0 z-[46] flex h-[120px] items-center justify-center gap-9 bg-gradient-to-b from-transparent to-gray-950 pb-[env(safe-area-inset-bottom)] pt-5" style={{ backgroundImage: 'linear-gradient(180deg, rgba(11,13,16,0), #0B0D10 40%)' }}>
+            {phase === 'recording' ? (
+              <button onClick={pause} aria-label="Pausar" className="flex h-[76px] w-[76px] items-center justify-center rounded-full bg-[#F4F6F8] text-gray-950 transition active:scale-90"><Pause size={30} fill="currentColor" /></button>
+            ) : (
+              <button onClick={resume} aria-label="Continuar" className="flex h-[76px] w-[76px] items-center justify-center rounded-full bg-brand-500 text-on-brand transition active:scale-90"><Play size={30} fill="currentColor" /></button>
+            )}
+            <div className="flex flex-col items-center gap-1.5">
+              <button onPointerDown={holdStart} onPointerUp={holdEnd} onPointerLeave={holdEnd} onPointerCancel={holdEnd} onKeyDown={(e) => { if (e.key === 'Enter') finish(); }} aria-label="Segure para finalizar" className="relative flex h-[76px] w-[76px] touch-none select-none items-center justify-center rounded-full bg-[#E5484D] text-white">
                 <svg viewBox="0 0 80 80" className="absolute inset-0 -rotate-90" aria-hidden><circle cx="40" cy="40" r="36" fill="none" stroke="rgba(255,255,255,.9)" strokeWidth="5" strokeDasharray={2 * Math.PI * 36} strokeDashoffset={2 * Math.PI * 36 * (1 - hold)} strokeLinecap="round" /></svg>
                 <span className="h-6 w-6 rounded-md bg-white" />
               </button>
-              <span className="text-[11px] font-semibold text-white/60">Segure p/ finalizar</span>
+              <span className="text-[11px] text-gray-400">segure p/ finalizar</span>
             </div>
           </div>
-        </div></div>
+        </div>
       )}
 
       {phase === 'done' && td && (

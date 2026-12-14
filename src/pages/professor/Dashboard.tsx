@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { AlertTriangle, CalendarClock, CheckCircle2, Clock, Users, UserCheck, ClipboardList } from 'lucide-react';
+import { AlertTriangle, CalendarClock, CheckCircle2, Clock, UserCheck } from 'lucide-react';
 import { useAsync } from '../../hooks/useAsync';
 import { listAthletes } from '../../services/athletes';
 import { listLogs, listWorkouts } from '../../services/training';
@@ -7,7 +7,6 @@ import { addDays, daysBetween, formatDateBR, formatDistance, formatDuration, for
 import { workoutTypeLabel, logStatusLabel } from '../../utils/constants';
 import { BarSeries, ChartBox, LineSeries } from '../../components/charts';
 import { Badge, EmptyState, ErrorBox, PageHeader, Section, Spinner, StatCard } from '../../components/ui/Misc';
-import { Button } from '../../components/ui/Button';
 
 export default function Dashboard() {
   const today = todayISO();
@@ -69,15 +68,13 @@ export default function Dashboard() {
 
   return (
     <div>
-      <PageHeader title="Dashboard" subtitle="Visão geral da assessoria." actions={<Link to="/professor/atletas"><Button><Users size={16} /> Atletas</Button></Link>} />
+      <PageHeader title="Dashboard" subtitle="Visão geral da assessoria" />
 
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
-        <StatCard label="Atletas cadastrados" value={athletes.length} icon={<Users size={22} />} />
-        <StatCard label="Atletas ativos" value={active.length} icon={<UserCheck size={22} />} tone="green" />
-        <StatCard label="Treinos programados" value={upcoming.length} hint="de hoje aos próximos 30 dias" icon={<CalendarClock size={22} />} tone="blue" />
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-4 xl:grid-cols-3">
+        <StatCard label="Atletas ativos" value={active.length} hint={`de ${athletes.length} cadastrados`} icon={<UserCheck size={22} />} tone="green" />
+        <StatCard label="Treinos programados" value={upcoming.length} hint="próximos 30 dias" icon={<CalendarClock size={22} />} tone="blue" />
         <StatCard label="Treinos concluídos" value={concluded} hint="últimos 30 dias" icon={<CheckCircle2 size={22} />} tone="green" />
         <StatCard label="Treinos pendentes" value={pending} hint="últimos 30 dias, sem registro" icon={<Clock size={22} />} tone="red" />
-        <StatCard label="Planilhas" value={<Link to="/professor/planilhas" className="text-base underline">Gerenciar</Link>} icon={<ClipboardList size={22} />} />
       </div>
 
       <div className="mt-5 grid gap-5 lg:grid-cols-2">

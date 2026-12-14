@@ -52,20 +52,20 @@ export default function Athletes() {
     <div>
       <PageHeader
         title="Atletas"
-        subtitle={`${data.athletes.length} cadastrados`}
+        subtitle={`${data.athletes.length} ${data.athletes.length === 1 ? 'cadastrado' : 'cadastrados'}`}
         actions={<Button onClick={() => setEditing('new')}><UserPlus size={16} /> Novo atleta</Button>}
       />
 
-      <div className="card mb-4 flex flex-wrap gap-3 p-3">
+      <div className="mb-4 flex flex-wrap gap-2.5">
         <div className="relative min-w-[200px] flex-1">
           <Search size={16} className="absolute left-3 top-3 text-gray-400" aria-hidden />
           <input className="input pl-9" placeholder="Buscar por nome ou e-mail" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar atletas" />
         </div>
-        <select className="input w-40" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Situação">
+        <select className="input w-[calc(50%-0.3rem)] sm:w-40" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Situação">
           <option value="">Todos</option><option value="ativo">Ativos</option><option value="inativo">Inativos</option>
         </select>
-        <select className="input w-48" value={cat} onChange={(e) => setCat(e.target.value)} aria-label="Categoria">
-          <option value="">Todas as categorias</option>
+        <select className="input w-[calc(50%-0.3rem)] sm:w-48" value={cat} onChange={(e) => setCat(e.target.value)} aria-label="Categoria">
+          <option value="">Categorias</option>
           {data.categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
       </div>

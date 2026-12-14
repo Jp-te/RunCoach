@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { kindOf, linesOf, parseAlternating, tokenize, zoneOf } from './runtext';
+import { kindOf, linesOf, parseAlternating, parseSteps, tokenize, zoneOf } from './runtext';
 
 describe('treino de corrida em texto', () => {
   it('lê o ciclo trote/caminhada e monta a linha do tempo', () => {
@@ -22,5 +22,19 @@ describe('treino de corrida em texto', () => {
     expect(kindOf('tiro forte')).toBe('fast');
     expect(tokenize("4' trote Z2 + 400m a 5:30/km").filter((t) => t.t !== 'text').map((t) => t.v)).toEqual(["4'", 'Z2', '400m', '5:30/km']);
     expect(linesOf('1. Aquecer\n\n- Correr')).toEqual(['Aquecer', 'Correr']);
+  });
+});
+
+describe('parseSteps', () => {
+  it('monta a linha do tempo de um treino em etapas', () => {
+    const p = parseSteps("5' caminhada + 4x (5' trote Z2 / 1' caminhada) + 5' solto")!;
+    expect(p.total).toBe(34);
+    expect(p.timeline).toHaveLength(10);
+    expect(p.timeline[0].kind).toBe('walk');
+    expect(p.timeline[1].kind).toBe('run');
+    expect(p.timeline[2].kind).toBe('walk');
+  });
+  it('ignora texto livre', () => {
+    expect(parseSteps('Correr leve')).toBeNull();
   });
 });

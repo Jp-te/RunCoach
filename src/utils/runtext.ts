@@ -27,7 +27,7 @@ export const zoneOf = (text: string | null | undefined): number | null => {
 /** "28 min alternando: 4' trote Z2 + 1' caminhada rápida" → ciclos de trote/caminhada dentro do tempo total. */
 export function parseAlternating(text: string | null | undefined): { total: number; cycle: RunSeg[]; timeline: RunSeg[]; cycles: number } | null {
   const m = text?.match(/(\d{1,3})\s*min[^:\n]*:\s*([^\n]+)/i);
-  if (!m) return null;
+  if (!m) return parseSteps(text);
   const total = Number(m[1]);
   const cycle: RunSeg[] = [];
   for (const part of m[2].split('+')) {
@@ -80,4 +80,41 @@ export function stepEmoji(line: string): string {
   if (/trote|corrida|correr|rodagem|ritmo|cont[ií]nu/.test(l)) return '🏃';
   if (/\bkm\b|\d\s*m\b/.test(l)) return '📏';
   return '🔹';
+}
+
+const SEG_RE = /^(\d{1,3})\s*(?:'|min|minutos?)\s*(.+)$/i;
+
+/** "5' caminhada + 4x (5' trote Z2 / 1' caminhada) + 5' solto" → linha do tempo etapa a etapa. */
+export function parseSteps(text: string | null | undefined): { total: number; cycle: RunSeg[]; timeline: RunSeg[]; cycles: number } | null {
+  const line = (text ?? '').split(/\r?\n/).map((l) => l.trim()).find((l) => /\d\s*(?:'|min)/.test(l) && l.includes('+'));
+  if (!line) return null;
+  // separa por "+" fora de parênteses
+  const parts: string[] = [];
+  let depth = 0, cur = '';
+  for (const ch of line) {
+    if (ch === '(') depth++;
+    if (ch === ')') depth--;
+    if (ch === '+' && depth === 0) { parts.push(cur.trim()); cur = ''; } else cur += ch;
+  }
+  parts.push(cur.trim());
+  const seg = (t: string): RunSeg | null => {
+    const s = t.trim().match(SEG_RE);
+    return s ? { minutes: Number(s[1]), label: s[2].trim(), kind: kindOf(s[2]) } : null;
+  };
+  const timeline: RunSeg[] = [];
+  for (const p of parts) {
+    const rep = p.match(/^(\d{1,2})\s*[x×]\s*\((.+)\)$/i);
+    if (rep) {
+      const inner = rep[2].split(/[\/,;]/).map(seg);
+      if (inner.some((x) => !x)) return null;
+      for (let i = 0; i < Number(rep[1]); i++) timeline.push(...(inner as RunSeg[]).map((x) => ({ ...x })));
+    } else {
+      const one = seg(p);
+      if (!one) return null;
+      timeline.push(one);
+    }
+  }
+  const total = timeline.reduce((n, x) => n + x.minutes, 0);
+  if (timeline.length < 2 || total <= 0 || total > 300) return null;
+  return { total, cycle: [], timeline, cycles: 1 };
 }

@@ -36,7 +36,9 @@ export default function Progress() {
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Minha evolução" subtitle="Gráficos, marcas pessoais e comparação entre períodos." />
+      <PageHeader title="Evolução" subtitle="Gráficos e marcas pessoais" />
+
+      <AthleteReport key={version} athleteId={athlete.id} athleteName={athlete.full_name} />
 
       <Section title="Minhas marcas e provas" actions={<Button size="sm" onClick={() => setAdding(true)}><Plus size={15} /> Registrar marca</Button>}>
         {data.results.length === 0 ? <p className="text-sm text-gray-500">Registre tempos de provas e testes para acompanhar sua evolução.</p> : (
@@ -50,8 +52,6 @@ export default function Progress() {
           </ul>
         )}
       </Section>
-
-      <AthleteReport key={version} athleteId={athlete.id} athleteName={athlete.full_name} />
 
       <Modal open={adding} title="Registrar marca / prova" onClose={() => setAdding(false)}>
         {adding && <ResultForm modalities={data.modalities} onCancel={() => setAdding(false)}

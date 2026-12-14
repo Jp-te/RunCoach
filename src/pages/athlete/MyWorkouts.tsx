@@ -5,7 +5,9 @@ import { useAsync } from '../../hooks/useAsync';
 import { listModalities } from '../../services/athletes';
 import { listLogs, listWorkouts, saveLog } from '../../services/training';
 import { addDays, formatDateBR, formatDistance, formatDuration, formatPace, startOfWeek, todayISO, weekdayOf } from '../../utils/format';
-import { logStatusLabel } from '../../utils/constants';
+import heroRun from '../../assets/hero-run.jpg';
+import heroGym from '../../assets/hero-gym.jpg';
+import { logStatusLabel, workoutTypeLabel } from '../../utils/constants';
 import type { Workout, WorkoutLog } from '../../types';
 import LogForm from '../../components/LogForm';
 import StrengthLogger from '../../components/StrengthLogger';
@@ -31,6 +33,7 @@ export default function MyWorkouts() {
     ]);
     return { workouts, logs, modalities, history };
   }, [athlete?.id, weekStart]);
+  const [openId, setOpenId] = useState<string | null>(null);
   const [logging, setLogging] = useState<{ w: Workout; log: WorkoutLog | null } | null>(null);
 
   if (!athlete) return <NoAthleteRecord />;
@@ -42,39 +45,55 @@ export default function MyWorkouts() {
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Meus treinos" subtitle="Planilha da semana e histórico." />
-      <div className="flex flex-wrap items-center gap-2">
-        <Button size="sm" variant="secondary" aria-label="Semana anterior" onClick={() => setWeekStart(addDays(weekStart, -7))}><ChevronLeft size={16} /></Button>
-        <Button size="sm" variant="secondary" onClick={() => setWeekStart(startOfWeek(todayISO()))}>Esta semana</Button>
-        <Button size="sm" variant="secondary" aria-label="Próxima semana" onClick={() => setWeekStart(addDays(weekStart, 7))}><ChevronRight size={16} /></Button>
-        <b className="ml-1">{formatDateBR(weekStart)} – {formatDateBR(addDays(weekStart, 6))}</b>
+      <PageHeader title="Meus treinos" subtitle={`Semana · ${formatDateBR(weekStart).slice(0, 5)} a ${formatDateBR(addDays(weekStart, 6)).slice(0, 5)}`} />
+      <div className="flex items-center gap-2.5">
+        <button className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-gray-300 dark:border-gray-800" aria-label="Semana anterior" onClick={() => setWeekStart(addDays(weekStart, -7))}><ChevronLeft size={20} /></button>
+        <button className="h-11 flex-1 rounded-full border border-gray-300 bg-white text-sm font-semibold dark:border-gray-800 dark:bg-gray-900" onClick={() => setWeekStart(startOfWeek(todayISO()))}>{weekStart === startOfWeek(todayISO()) ? 'Esta semana' : `${formatDateBR(weekStart)} – ${formatDateBR(addDays(weekStart, 6))}`}</button>
+        <button className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-gray-300 dark:border-gray-800" aria-label="Próxima semana" onClick={() => setWeekStart(addDays(weekStart, 7))}><ChevronRight size={20} /></button>
       </div>
 
-      <div className="space-y-3">
+      <div className="space-y-2.5">
         {days.map((d) => {
           const ws = data.workouts.filter((w) => w.scheduled_date === d);
-          return (
-            <div key={d} className="card p-4">
-              <p className={`font-bold ${d === todayISO() ? 'text-brand-600' : ''}`}>{weekdayOf(d)} • {formatDateBR(d)}</p>
-              {ws.length === 0 ? <p className="text-sm text-gray-400">Descanso</p> : (
-                <div className="mt-2 space-y-3">
-                  {ws.map((w) => {
-                    const log = data.logs.find((l) => l.workout_id === w.id) ?? null;
-                    return (
-                      <div key={w.id} className="rounded-xl border border-gray-200 p-3 dark:border-gray-800">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <p className="font-semibold">{w.name}</p>
-                          {log ? <Badge tone={log.status === 'concluido' ? 'green' : log.status === 'parcial' ? 'yellow' : 'red'}>{logStatusLabel(log.status)}</Badge> : d <= todayISO() ? <Badge tone="red">Sem registro</Badge> : <Badge tone="gray">Programado</Badge>}
-                        </div>
-                        <div className="mt-2"><WorkoutDetails w={w} modalities={data.modalities} /></div>
-                        {d <= todayISO() && <Button size="sm" className="mt-3" variant={log ? 'secondary' : 'primary'} onClick={() => setLogging({ w, log })}>{log ? 'Editar registro' : 'Registrar'}</Button>}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
+          const isToday = d === todayISO();
+          const dayBox = (
+            <div className={`flex w-[58px] shrink-0 flex-col items-center justify-center border-r border-gray-200 dark:border-gray-800 ${isToday ? 'text-brand-600 dark:text-brand-400' : ''}`}>
+              <span className="text-[11px] font-semibold uppercase tracking-widest text-gray-500 dark:text-gray-400">{weekdayOf(d).slice(0, 3)}</span>
+              <span className="font-display text-[28px] leading-none">{d.slice(8)}</span>
             </div>
           );
+          if (ws.length === 0) {
+            return <div key={d} className="flex items-stretch overflow-hidden rounded-[14px] bg-gray-100 py-3 opacity-70 dark:bg-gray-900">{dayBox}<div className="flex flex-col justify-center px-3"><span className="font-display text-[22px] leading-tight">Descanso</span><span className="text-xs text-gray-500 dark:text-gray-400">Dia livre</span></div></div>;
+          }
+          return ws.map((w) => {
+            const log = data.logs.find((l) => l.workout_id === w.id) ?? null;
+            const strength = isStrengthWorkout(w);
+            const isOpen = openId === w.id;
+            const badge = log
+              ? <Badge tone={log.status === 'concluido' ? 'green' : log.status === 'parcial' ? 'yellow' : 'red'}>{logStatusLabel(log.status)}</Badge>
+              : d < todayISO() ? <Badge tone="red">Sem registro</Badge> : <Badge tone="orange">A fazer</Badge>;
+            const n = strength ? workoutExercises(w).exercises : [];
+            const resumo = strength ? `${n.length} exercícios · ${n.reduce((a, e) => a + (e.sets || 0), 0)} séries` : [w.distance_m != null ? formatDistance(w.distance_m) : null, w.planned_time_s != null ? formatDuration(w.planned_time_s) : null, w.planned_pace_s != null ? formatPace(w.planned_pace_s) : null].filter(Boolean).join(' · ') || workoutTypeLabel(w.workout_type);
+            return (
+              <div key={w.id} className={`overflow-hidden rounded-[14px] bg-gray-100 dark:bg-gray-900 ${isToday ? 'ring-1 ring-brand-500/60' : ''}`}>
+                <button className="flex w-full items-stretch text-left" onClick={() => setOpenId(isOpen ? null : w.id)} aria-expanded={isOpen}>
+                  {dayBox}
+                  <img src={strength ? heroGym : heroRun} alt="" aria-hidden className="w-16 shrink-0 object-cover" />
+                  <span className="flex min-w-0 flex-1 flex-col justify-center gap-0.5 px-3 py-3">
+                    <span className="truncate font-display text-[22px] leading-tight">{w.name}</span>
+                    <span className="truncate text-xs text-gray-500 dark:text-gray-400">{resumo}</span>
+                  </span>
+                  <span className="flex items-center pr-3">{badge}</span>
+                </button>
+                {isOpen && (
+                  <div className="space-y-3 border-t border-gray-200 p-4 dark:border-gray-800">
+                    <WorkoutDetails w={w} modalities={data.modalities} />
+                    {d <= todayISO() && <Button size="sm" variant={log ? 'secondary' : 'primary'} onClick={() => setLogging({ w, log })}>{log ? 'Editar registro' : 'Registrar'}</Button>}
+                  </div>
+                )}
+              </div>
+            );
+          });
         })}
       </div>
 

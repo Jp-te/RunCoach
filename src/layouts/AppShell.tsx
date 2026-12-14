@@ -124,11 +124,11 @@ export function AppShell({ items, roleLabel, mobileTabs, centerTab }: { items: N
       {open && (
         <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Mais opções">
           <div className="absolute inset-0 bg-black/50" onClick={() => setOpen(false)} />
-          <div className="absolute inset-x-0 bottom-0 max-h-[85%] overflow-y-auto rounded-t-3xl bg-white p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-xl dark:bg-gray-900">
+          <div className="absolute inset-x-0 bottom-0 max-h-[85%] overflow-y-auto rounded-t-[28px] border-t border-gray-200 bg-white px-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-3 shadow-xl dark:border-gray-800 dark:bg-gray-900">
             <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-gray-300 dark:bg-gray-700" aria-hidden />
             <div className="mb-3 flex items-center justify-between">
               <div className="min-w-0">
-                <p className="truncate font-bold">{profile?.full_name}</p>
+                <p className="truncate font-display text-[28px] leading-none">{profile?.full_name}</p>
                 <p className="truncate text-xs text-gray-500">{profile?.email}</p>
               </div>
               <button onClick={() => setOpen(false)} aria-label="Fechar" className="rounded-full p-2 hover:bg-gray-100 dark:hover:bg-gray-800"><X size={20} /></button>
@@ -136,8 +136,8 @@ export function AppShell({ items, roleLabel, mobileTabs, centerTab }: { items: N
             <nav className="grid grid-cols-3 gap-2" aria-label="Todas as seções">
               {items.map((it) => (
                 <NavLink key={it.to} to={it.to} end={it.end}
-                  className={({ isActive }) => clsx('relative flex min-h-[84px] flex-col items-center justify-center gap-1.5 rounded-2xl border p-3 text-center text-xs font-semibold',
-                    isActive ? 'border-brand-500 bg-brand-50 text-brand-700 dark:bg-brand-900/30 dark:text-brand-300' : 'border-gray-200 text-gray-700 dark:border-gray-800 dark:text-gray-300')}>
+                  className={({ isActive }) => clsx('relative flex h-[92px] flex-col items-center justify-center gap-2 rounded-2xl border p-3 text-center text-xs font-semibold [&_svg]:text-brand-600 dark:[&_svg]:text-brand-400',
+                    isActive ? 'border-brand-500 bg-brand-50 text-brand-700 dark:bg-brand-500/10 dark:text-brand-300' : 'border-gray-200 bg-gray-50 text-gray-800 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-100')}>
                   <span className="relative">{it.icon}
                     {it.badge === 'messages' && unread > 0 && <span className="absolute -right-2.5 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold text-white">{unread > 9 ? '9+' : unread}</span>}
                   </span>
@@ -145,7 +145,7 @@ export function AppShell({ items, roleLabel, mobileTabs, centerTab }: { items: N
                 </NavLink>
               ))}
             </nav>
-            <div className="mt-4 flex gap-2">
+            <div className="mt-4 flex gap-2.5">
               <button onClick={toggle} className="btn btn-secondary flex-1">{theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}{theme === 'dark' ? 'Tema claro' : 'Tema escuro'}</button>
               <button onClick={() => void signOut()} className="btn btn-secondary flex-1"><LogOut size={16} /> Sair</button>
             </div>

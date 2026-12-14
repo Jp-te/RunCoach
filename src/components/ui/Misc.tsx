@@ -88,14 +88,14 @@ export function StatCard({ label, value, icon, hint, tone = 'orange' }: { label:
     blue: 'bg-sky-50 text-sky-600 dark:bg-sky-900/30 dark:text-sky-400',
   }[tone];
   return (
-    <div className="card flex flex-col items-start gap-2 p-3 sm:flex-row sm:items-center sm:gap-4 sm:p-4">
-      <div className={clsx('rounded-xl p-2.5 sm:p-3', bg)} aria-hidden>
+    <div className="card flex flex-col items-start gap-2 rounded-[14px] p-3 sm:flex-row sm:items-center sm:gap-4 sm:p-4">
+      <div className={clsx('hidden rounded-xl p-2.5 sm:block sm:p-3', bg)} aria-hidden>
         {icon}
       </div>
-      <div className="min-w-0">
-        <p className="text-sm text-gray-500 dark:text-gray-400">{label}</p>
-        <p className="font-display text-4xl leading-none tracking-wide">{value}</p>
-        {hint && <p className="text-xs text-gray-400">{hint}</p>}
+      <div className="flex min-w-0 flex-col">
+        <p className="text-sm text-gray-500 max-sm:order-2 max-sm:mt-0.5 max-sm:text-[11px] max-sm:uppercase max-sm:tracking-[0.06em] dark:text-gray-400">{label}</p>
+        <p className="font-display text-4xl leading-none tracking-wide max-sm:order-1 max-sm:text-[34px]">{value}</p>
+        {hint && <p className="text-xs text-gray-400 max-sm:order-3">{hint}</p>}
       </div>
     </div>
   );

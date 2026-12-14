@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { FileDown } from 'lucide-react';
+import { FileDown, Gauge, Route, Timer } from 'lucide-react';
 import { useToast } from '../contexts/ToastContext';
 import { useAsync } from '../hooks/useAsync';
 import { listModalities } from '../services/athletes';
@@ -13,7 +13,8 @@ import { periodStats, previousPeriod, weeklySeries, type PeriodStats } from '../
 import { exportReportPdf } from '../utils/pdf';
 import { Button } from './ui/Button';
 import { Field } from './ui/Field';
-import { Badge, ErrorBox, Section, Spinner } from './ui/Misc';
+import { Badge, ErrorBox, Section, Spinner, StatCard } from './ui/Misc';
+import { formatVolume, volumeKg } from '../utils/strength';
 import { BarSeries, ChartBox, LineSeries } from './charts';
 
 function Delta({ cur, prev, unit = '', invert = false }: { cur: number | null; prev: number | null; unit?: string; invert?: boolean }) {
@@ -37,6 +38,7 @@ export default function AthleteReport({ athleteId, athleteName }: { athleteId: s
   const [modalityId, setModalityId] = useState('');
   const [chartModality, setChartModality] = useState('');
   const [exporting, setExporting] = useState(false);
+  const [showFilters, setShowFilters] = useState(false);
 
   const { data, loading, error, reload } = useAsync(async () => {
     const [logs, workouts, results, modalities, exams, tests, enr, goals, tafRes] = await Promise.all([
@@ -70,6 +72,10 @@ export default function AthleteReport({ athleteId, athleteName }: { athleteId: s
     .sort((a, b) => a.result_date.localeCompare(b.result_date))
     .map((r) => ({ d: formatDateShort(r.result_date), t: r.time_s }));
   const pbs = personalBests(data.results);
+  const runs = data.logs.filter((l) => l.status !== 'nao_realizado');
+  const bestDist = runs.reduce((m, l) => Math.max(m, l.distance_m ?? 0), 0);
+  const bestPace = runs.filter((l) => (l.distance_m ?? 0) >= 1000 && l.avg_pace_s).reduce<number | null>((m, l) => (m == null || l.avg_pace_s! < m ? l.avg_pace_s! : m), null);
+  const bestVol = runs.reduce((m, l) => Math.max(m, volumeKg(l.strength)), 0);
 
   const tafRows = data.exams.flatMap((ex) =>
     data.tests
@@ -116,7 +122,10 @@ export default function AthleteReport({ athleteId, athleteName }: { athleteId: s
 
   return (
     <div className="space-y-5">
-      <div className="card flex flex-wrap items-end gap-3 p-4">
+      <button type="button" className="btn btn-secondary w-full lg:hidden" onClick={() => setShowFilters(!showFilters)} aria-expanded={showFilters}>
+        {showFilters ? 'Esconder filtros' : `Filtros · ${formatDateBR(from)} a ${formatDateBR(to)}`}
+      </button>
+      <div className={`card flex-wrap items-end gap-3 p-4 ${showFilters ? 'flex' : 'hidden lg:flex'}`}>
         <Field label="De" className="w-40">
           <input className="input" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
         </Field>
@@ -147,6 +156,22 @@ export default function AthleteReport({ athleteId, athleteName }: { athleteId: s
 
       {calc && (
         <>
+          <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
+            <StatCard label="Distância" value={<>{calc.cur.km.toFixed(1).replace('.', ',')}<span className="text-base text-gray-400"> km</span></>} icon={<Route size={20} />} />
+            <StatCard label="Treinos" value={calc.cur.sessions} icon={<Timer size={20} />} tone="green" />
+            <StatCard label="Ritmo médio" value={calc.cur.avgPaceS ? formatPace(calc.cur.avgPaceS).replace('/km', '') : '—'} icon={<Gauge size={20} />} tone="blue" />
+          </div>
+
+          {(bestDist > 0 || bestPace != null || bestVol > 0) && (
+            <Section title="Seus melhores">
+              <ul className="divide-y divide-gray-200 dark:divide-gray-800">
+                {bestDist > 0 && <li className="flex items-center justify-between py-3"><span className="text-sm text-gray-600 dark:text-gray-300">Maior distância</span><span className="font-display text-2xl">{(bestDist / 1000).toFixed(1).replace('.', ',')} km</span></li>}
+                {bestPace != null && <li className="flex items-center justify-between py-3"><span className="text-sm text-gray-600 dark:text-gray-300">Melhor ritmo (a partir de 1 km)</span><span className="font-display text-2xl">{formatPace(bestPace)}</span></li>}
+                {bestVol > 0 && <li className="flex items-center justify-between py-3"><span className="text-sm text-gray-600 dark:text-gray-300">Maior volume na musculação</span><span className="font-display text-2xl">{formatVolume(bestVol)}</span></li>}
+              </ul>
+            </Section>
+          )}
+
           <Section title="Comparação entre períodos">
             <p className="mb-3 text-xs text-gray-500">
               Atual: {formatDateBR(from)} a {formatDateBR(to)} • Anterior: {formatDateBR(calc.prev.from)} a {formatDateBR(calc.prev.to)}

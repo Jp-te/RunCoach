@@ -9,7 +9,7 @@ import { listModalities } from '../../services/athletes';
 import { deleteLog, listLogDates, listLogs, listStrengthHistory, listWorkouts, saveLog } from '../../services/training';
 import { listMessages } from '../../services/communication';
 import { useAuth } from '../../contexts/AuthContext';
-import { addDays, formatDateBR, formatDistance, formatDuration, formatPace, startOfWeek, todayISO, weekdayOf } from '../../utils/format';
+import { addDays, formatDistance, formatDuration, formatPace, startOfWeek, todayISO, weekdayOf } from '../../utils/format';
 import { sportOf, workoutTypeLabel } from '../../utils/constants';
 import type { Workout, WorkoutLog } from '../../types';
 import LogForm from '../../components/LogForm';
@@ -25,7 +25,7 @@ import { errorMessage } from '../../services/db';
 import { useMe } from './useMe';
 
 export default function Today() {
-  const { athlete, profile } = useMe();
+  const { athlete } = useMe();
   const { session } = useAuth();
   const toast = useToast();
   const today = todayISO();
@@ -66,6 +66,18 @@ export default function Today() {
   let streak = 0;
   for (let d = doneDays.has(today) ? today : addDays(today, -1); doneDays.has(d); d = addDays(d, -1)) streak++;
 
+  const main = todays[0] ?? null;
+  const mainLog = main ? logOf(main) : null;
+  const mainDone = !!mainLog && mainLog.status !== 'nao_realizado';
+  const MES = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'];
+  const isoWeek = (iso: string) => {
+    const d = new Date(`${iso}T12:00:00Z`);
+    d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7) + 3);
+    const y = new Date(Date.UTC(d.getUTCFullYear(), 0, 4));
+    return 1 + Math.round(((d.getTime() - y.getTime()) / 864e5 - 3 + ((y.getUTCDay() + 6) % 7)) / 7);
+  };
+  const dateLabel = `${weekdayOf(today)} · ${today.slice(8)} ${MES[Number(today.slice(5, 7)) - 1]} · SEMANA ${isoWeek(today)}`.toUpperCase();
+
   const chips = (w: Workout) => {
     const c: string[] = [];
     if (w.distance_m != null) c.push(formatDistance(w.distance_m));
@@ -79,6 +91,10 @@ export default function Today() {
     const l = logOf(w);
     return !l ? 'pendente' : l.status === 'nao_realizado' ? 'falhou' : 'feito';
   };
+
+  const mainDesc = main
+    ? (main.main_part || main.notes || chips(main).join(' · ') || workoutTypeLabel(main.workout_type))
+    : 'Sem treino marcado. Descanse, ou se quiser, grave uma atividade por conta própria.';
 
   /** Cartão grande do treino de hoje: o que fazer e o botão principal. */
   const hero = (w: Workout) => {
@@ -163,43 +179,69 @@ export default function Today() {
   };
 
   return (
-    <div className="space-y-5">
-      <div>
-        <h1 className="font-display text-4xl uppercase leading-none tracking-wide">Olá, {(athlete.full_name || profile?.full_name || '').split(' ')[0]}! 👋</h1>
-        <p className="text-sm text-gray-500 dark:text-gray-400">{weekdayOf(today)}, {formatDateBR(today)}</p>
+    <div className="space-y-4">
+      {/* Cabeçalho com foto — igual ao modelo E */}
+      <div className="relative -mx-4 -mt-5 h-[360px] overflow-hidden rounded-b-3xl dark:rounded-none sm:-mx-6 lg:mx-0 lg:mt-0 lg:rounded-3xl">
+        <img src={main && isStrength(main) ? heroGym : heroRun} alt="" aria-hidden className="absolute inset-0 h-full w-full object-cover" />
+        <div aria-hidden className="absolute inset-0 bg-gradient-to-b from-gray-950/15 via-gray-950/5 to-gray-950" />
+        <span className="absolute left-5 top-[calc(1.5rem+env(safe-area-inset-top))] text-[13px] font-semibold tracking-[0.14em] text-white lg:hidden">RUNCOACH</span>
+        <div className="absolute inset-x-5 bottom-8 flex flex-col gap-1.5 text-white">
+          <span className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-400">{mainDone ? 'Treino feito · ' : ''}{dateLabel}</span>
+          <h1 className="font-display text-[52px] leading-none">{main ? main.name : 'Dia livre'}</h1>
+          <span className="text-[15px] leading-snug text-gray-300">{mainDesc}</span>
+        </div>
       </div>
 
-      {unread > 0 && (
-        <Link to="/atleta/mensagens" className="flex items-center gap-2 rounded-2xl border border-brand-200 bg-brand-50 p-3 text-sm font-semibold text-brand-800 dark:border-brand-900 dark:bg-brand-900/20 dark:text-brand-200">
-          <MessageSquare size={18} /> {unread === 1 ? 'Nova mensagem do professor' : `${unread} novas mensagens do professor`} — toque para ler
-        </Link>
-      )}
-
-      {todays.length === 0 ? (
-        <div className="relative isolate overflow-hidden rounded-3xl bg-gray-950 p-5 text-white shadow-lg">
-          <img src={heroRun} alt="" aria-hidden className="absolute inset-0 -z-10 h-full w-full object-cover opacity-70" />
-        <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-gray-950 via-gray-950/60 to-gray-950/10" />
-          <p className="text-xs font-semibold uppercase tracking-wider opacity-80">Hoje</p>
-          <p className="mt-1 font-display text-4xl uppercase leading-none tracking-wide">Dia livre 😌</p>
-          <p className="mt-1 text-sm opacity-90">Sem treino marcado. Descanse, ou se quiser, grave uma atividade por conta própria.</p>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <Link to="/atleta/gravar" className="flex min-h-[48px] items-center gap-2 rounded-2xl bg-brand-500 px-4 font-bold text-on-brand"><Radio size={18} /> Gravar atividade</Link>
-            <button className="min-h-[48px] rounded-2xl bg-white/15 px-4 font-semibold" onClick={() => setLogging({ w: null, log: null })}>Registrar treino avulso</button>
-            <button className="min-h-[48px] rounded-2xl bg-white/15 px-4 font-semibold" onClick={() => setLogging({ w: null, log: null, forca: true })}>🏋️ Musculação</button>
+      <div className="space-y-4">
+        {main && mainDone && mainLog ? (
+          <div className="rounded-2xl bg-gray-100 p-4 text-sm dark:bg-gray-900">
+            <p className="flex items-center gap-1 font-bold text-brand-600 dark:text-brand-400"><CheckCircle2 size={16} /> {mainLog.strength?.length ? `Você fez ${doneSets(mainLog.strength)} séries${volumeKg(mainLog.strength) > 0 ? ` · ${formatVolume(volumeKg(mainLog.strength))}` : ''} em ${formatDuration(mainLog.time_s)}` : `Você fez ${formatDistance(mainLog.distance_m)} em ${formatDuration(mainLog.time_s)}${mainLog.avg_pace_s ? ` (${formatPace(mainLog.avg_pace_s)})` : ''}`}</p>
+            <div className="mt-2 flex gap-2">
+              <button className="rounded-xl bg-gray-200 px-3 py-2 text-sm font-semibold dark:bg-gray-800" onClick={() => setLogging({ w: main, log: mainLog })}><Pencil size={14} className="mr-1 inline" />Editar</button>
+              <button className="rounded-xl px-3 py-2 text-sm font-semibold underline" onClick={() => setRemoving(mainLog)}>Remover</button>
+            </div>
           </div>
-        </div>
-      ) : (
-        <div className="space-y-3">{todays.map(hero)}</div>
-      )}
+        ) : main ? (
+          isStrength(main) ? (
+            <button className="h-14 w-full rounded-[14px] bg-brand-500 text-base font-bold tracking-[0.04em] text-on-brand" onClick={() => setLogging({ w: main, log: null })}>Iniciar treino</button>
+          ) : (
+            <Link to={`/atleta/gravar?treino=${main.id}`} className="flex h-14 w-full items-center justify-center rounded-[14px] bg-brand-500 text-base font-bold tracking-[0.04em] text-on-brand">Começar com GPS</Link>
+          )
+        ) : (
+          <Link to="/atleta/gravar" className="flex h-14 w-full items-center justify-center rounded-[14px] bg-brand-500 text-base font-bold tracking-[0.04em] text-on-brand">Gravar atividade</Link>
+        )}
 
-      <div className="flex divide-x divide-gray-200 border-y border-gray-200 py-3 dark:divide-gray-800 dark:border-gray-800" aria-label="Resumo">
+        {main && !mainDone && (
+          <div className="-mt-1 flex items-center justify-center gap-5 text-sm font-semibold text-gray-500 dark:text-gray-400">
+            {!isStrength(main) && <button onClick={() => setLogging({ w: main, log: null })}>Já fiz, registrar</button>}
+            <button onClick={() => setOpenId(openId === main.id ? null : main.id)} aria-expanded={openId === main.id}>{openId === main.id ? 'Esconder detalhes' : 'Ver como fazer'}</button>
+          </div>
+        )}
+        {!main && (
+          <div className="-mt-1 flex items-center justify-center gap-5 text-sm font-semibold text-gray-500 dark:text-gray-400">
+            <button onClick={() => setLogging({ w: null, log: null })}>Registrar treino avulso</button>
+            <button onClick={() => setLogging({ w: null, log: null, forca: true })}>Musculação</button>
+          </div>
+        )}
+        {main && openId === main.id && <div className="rounded-2xl bg-white p-4 text-gray-900"><WorkoutDetails w={main} modalities={data.modalities} /></div>}
+
+        {unread > 0 && (
+          <Link to="/atleta/mensagens" className="flex items-center gap-2 rounded-2xl border border-brand-200 bg-brand-50 p-3 text-sm font-semibold text-brand-800 dark:border-brand-900 dark:bg-brand-900/20 dark:text-brand-200">
+            <MessageSquare size={18} /> {unread === 1 ? 'Nova mensagem do professor' : `${unread} novas mensagens do professor`} — toque para ler
+          </Link>
+        )}
+
+        {todays.length > 1 && <div className="space-y-3">{todays.slice(1).map(hero)}</div>}
+      </div>
+
+      <div className="flex divide-x divide-gray-200 border-y border-gray-200 py-3.5 dark:divide-gray-800 dark:border-gray-800" aria-label="Resumo">
         <div className="flex-1">
-          <p className="font-display text-4xl leading-none tracking-wide">{weekDone}/{weekWorkouts.length}</p>
-          <p className="mt-1 text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Treinos na semana</p>
+          <p className="font-display text-[35px] leading-none">{weekDone}/{weekWorkouts.length}</p>
+          <p className="mt-0.5 text-xs uppercase tracking-[0.06em] text-gray-500 dark:text-gray-400">Treinos na semana</p>
         </div>
         <div className="flex-1 pl-5">
-          <p className="font-display text-4xl leading-none tracking-wide">{streak}</p>
-          <p className="mt-1 text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">{streak === 1 ? 'Dia seguido' : 'Dias seguidos'}</p>
+          <p className="font-display text-[35px] leading-none">{streak}</p>
+          <p className="mt-0.5 text-xs uppercase tracking-[0.06em] text-gray-500 dark:text-gray-400">{streak === 1 ? 'Dia seguido' : 'Dias seguidos'}</p>
         </div>
       </div>
 
@@ -209,12 +251,12 @@ export default function Today() {
         const sets = ex.reduce((a, e) => a + (e.sets || 0), 0);
         const resumo = isStrength(n) ? `${ex.length} exercícios${sets ? ` · ${sets} séries` : ''}` : chips(n).join(' · ') || workoutTypeLabel(n.workout_type);
         return (
-          <div className="flex overflow-hidden rounded-2xl bg-gray-100 dark:bg-gray-900">
-            <img src={isStrength(n) ? heroGym : heroRun} alt="" aria-hidden className="h-auto w-24 shrink-0 object-cover" />
-            <div className="min-w-0 p-4">
-              <p className="text-xs font-bold uppercase tracking-widest text-brand-600 dark:text-brand-400">Próximo · {weekdayOf(n.scheduled_date)}</p>
-              <p className="truncate font-display text-2xl uppercase leading-tight tracking-wide">{n.name}</p>
-              <p className="truncate text-sm text-gray-500 dark:text-gray-400">{resumo}</p>
+          <div className="flex items-stretch gap-3.5 overflow-hidden rounded-[14px] bg-gray-100 dark:bg-gray-900">
+            <img src={isStrength(n) ? heroGym : heroRun} alt="" aria-hidden className="min-h-[88px] w-24 shrink-0 object-cover" />
+            <div className="flex min-w-0 flex-col justify-center gap-[3px] py-3.5 pr-3.5">
+              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-brand-600 dark:text-brand-400">Próximo · {weekdayOf(n.scheduled_date)}</p>
+              <p className="truncate font-display text-[25px] leading-tight">{n.name}</p>
+              <p className="truncate text-[13px] text-gray-500 dark:text-gray-400">{resumo}</p>
             </div>
           </div>
         );

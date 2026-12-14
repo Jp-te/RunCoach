@@ -5,6 +5,7 @@ export default {
   theme: {
     extend: {
       colors: {
+        gray: { 300: '#C9D1D9', 400: '#9BA6B2', 800: '#2A323D', 900: '#151A21', 950: '#0B0D10' },
         brand: {
           50: 'rgb(var(--brand-50) / <alpha-value>)',
           100: 'rgb(var(--brand-100) / <alpha-value>)',

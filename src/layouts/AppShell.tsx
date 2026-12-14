@@ -63,11 +63,11 @@ export function AppShell({ items, roleLabel, mobileTabs, centerTab }: { items: N
       className={({ isActive }) =>
         clsx(
           compact
-            ? 'flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] font-semibold'
+            ? 'flex flex-col items-center gap-[3px] text-[11px]'
             : 'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors',
           isActive
             ? compact
-              ? 'text-brand-600 dark:text-brand-400'
+              ? 'font-bold text-brand-600 dark:text-brand-400'
               : 'bg-brand-500 text-on-brand shadow'
             : compact
               ? 'text-gray-500 dark:text-gray-400'
@@ -121,7 +121,7 @@ export function AppShell({ items, roleLabel, mobileTabs, centerTab }: { items: N
       <aside className="fixed inset-y-0 left-0 hidden w-64 border-r border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900 lg:block">{sidebar}</aside>
 
       {/* Mobile: barra superior simples */}
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-gray-200 bg-white/95 px-4 pb-2.5 pt-[calc(0.625rem+env(safe-area-inset-top))] backdrop-blur dark:border-gray-800 dark:bg-gray-900/95 lg:hidden">
+      <header className={clsx('sticky top-0 z-30 flex items-center justify-between border-b border-gray-200 bg-white/95 px-4 pb-2.5 pt-[calc(0.625rem+env(safe-area-inset-top))] backdrop-blur dark:border-gray-800 dark:bg-gray-900/95 lg:hidden', location.pathname === '/atleta' && 'hidden')}>
         <Logo />
         <span className="text-xs font-semibold uppercase tracking-wide text-gray-400">{roleLabel}</span>
       </header>
@@ -168,7 +168,7 @@ export function AppShell({ items, roleLabel, mobileTabs, centerTab }: { items: N
         </div>
       )}
 
-      <main className={clsx('px-4 py-5 sm:px-6 lg:pl-72 lg:pr-8 lg:py-8', tabs.length > 0 && 'pb-28 lg:pb-8')}>
+      <main className={clsx('px-4 py-5 sm:px-6 lg:pl-72 lg:pr-8 lg:py-8', tabs.length > 0 && 'pb-32 lg:pb-8')}>
         <div className="mx-auto max-w-6xl">
           <Outlet />
         </div>
@@ -176,16 +176,15 @@ export function AppShell({ items, roleLabel, mobileTabs, centerTab }: { items: N
 
       {/* Mobile: barra inferior */}
       {tabs.length > 0 && (
-        <nav className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 flex items-end rounded-[2rem] border border-gray-200 bg-white/95 shadow-xl backdrop-blur dark:border-gray-700 dark:bg-gray-800/95 lg:hidden" aria-label="Navegação principal">
+        <nav className="fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-30 grid h-[68px] grid-cols-5 items-center rounded-[34px] border border-gray-200 bg-white/95 text-center shadow-xl backdrop-blur dark:border-gray-800 dark:bg-[#1D242D] lg:hidden" aria-label="Navegação principal">
           {tabs.slice(0, Math.ceil(tabs.length / 2)).map((t) => renderLink(t, true))}
           {center && (
-            <NavLink to={center.to} aria-label={center.label} className="-mt-5 flex flex-1 flex-col items-center gap-0.5 pb-2 text-[11px] font-semibold text-brand-600 dark:text-brand-400">
-              <span className="flex h-14 w-14 items-center justify-center rounded-full bg-brand-500 text-on-brand shadow-lg ring-4 ring-gray-50 dark:ring-gray-950">{center.icon}</span>
-              {center.short ?? center.label}
+            <NavLink to={center.to} aria-label={center.label} className="flex justify-center">
+              <span className="-mt-[26px] flex h-16 w-16 items-center justify-center rounded-full border-[5px] border-gray-50 bg-brand-500 text-on-brand dark:border-gray-950">{center.icon}</span>
             </NavLink>
           )}
           {tabs.slice(Math.ceil(tabs.length / 2)).map((t) => renderLink(t, true))}
-          <button onClick={() => setOpen(true)} className="relative flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] font-semibold text-gray-500 dark:text-gray-400" aria-label="Mais opções">
+          <button onClick={() => setOpen(true)} className="relative flex flex-col items-center gap-[3px] text-[11px] font-medium text-gray-500 dark:text-gray-400" aria-label="Mais opções">
             <span className="relative"><MoreHorizontal size={22} />{unread > 0 && <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-red-600" />}</span>
             Mais
           </button>

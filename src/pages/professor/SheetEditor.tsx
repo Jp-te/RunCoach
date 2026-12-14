@@ -60,7 +60,7 @@ export default function SheetEditor() {
 
   return (
     <div>
-      <Link to="/professor/planilhas" className="mb-3 inline-flex items-center gap-1 text-sm font-medium text-brand-600 hover:underline"><ArrowLeft size={16} /> Planilhas</Link>
+      <Link to="/professor/planilhas" className="mb-3 inline-flex items-center gap-1 text-sm font-medium text-brand-600 dark:text-brand-400 hover:underline"><ArrowLeft size={16} /> Planilhas</Link>
 
       <div className="card mb-5 p-4">
         <div className="grid gap-3 sm:grid-cols-[1fr_200px]">

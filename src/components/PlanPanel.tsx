@@ -179,7 +179,7 @@ function ImportReview({ draft: initial, onClose, onSave }: { draft: Draft; onClo
       </div>
       <PlanView plan={draft.data} onChange={(data) => setDraft((d) => ({ ...d, data }))} />
       <div className="mt-4">
-        <button type="button" className="text-sm font-medium text-brand-600 hover:underline" onClick={() => setShowRaw((v) => !v)}>
+        <button type="button" className="text-sm font-medium text-brand-600 dark:text-brand-400 hover:underline" onClick={() => setShowRaw((v) => !v)}>
           {showRaw ? 'Ocultar' : 'Ver'} texto bruto lido do PDF
         </button>
         {showRaw && <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap rounded-lg bg-gray-50 p-3 text-xs dark:bg-gray-950">{draft.data.raw.join('\n')}</pre>}

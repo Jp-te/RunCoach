@@ -25,7 +25,7 @@ function Cards({ s, si, edit }: { s: Extract<PlanSection, { type: 'cards' }>; si
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       {s.cards.map((c, i) => (
         <div key={i} className="rounded-xl border border-gray-200 p-3 dark:border-gray-800">
-          <h3 className="mb-1 text-xs font-bold uppercase tracking-wide text-brand-600">{c.title}</h3>
+          <h3 className="mb-1 text-xs font-bold uppercase tracking-wide text-brand-600 dark:text-brand-400">{c.title}</h3>
           {c.lines.map((l, j) => (
             <p key={j} className="text-sm"><T value={l} edit={edit} set={(d, v) => (sec(d).cards[i].lines[j] = v)} /></p>
           ))}
@@ -91,7 +91,7 @@ function Lists({ s, si, edit }: { s: Extract<PlanSection, { type: 'lists' }>; si
     <div className="grid gap-3 md:grid-cols-2">
       {s.groups.map((g, i) => (
         <div key={i} className="rounded-xl border border-gray-200 p-3 dark:border-gray-800">
-          <h3 className="mb-2 flex items-center gap-1.5 text-sm font-bold"><Dumbbell size={15} className="text-brand-600" aria-hidden /> {g.title}</h3>
+          <h3 className="mb-2 flex items-center gap-1.5 text-sm font-bold"><Dumbbell size={15} className="text-brand-600 dark:text-brand-400" aria-hidden /> {g.title}</h3>
           <ul className="space-y-1.5 text-sm">
             {g.items.map((it, j) => <li key={j}><T value={it} edit={edit} set={(d, v) => (sec(d).groups[i].items[j] = v)} /></li>)}
           </ul>
@@ -129,7 +129,7 @@ export default function PlanView({ plan, hideTitle, onChange }: { plan: PlanData
   return (
     <div className="space-y-5">
       <div>
-        {!hideTitle && <h2 className="flex items-center gap-2 text-lg font-extrabold"><Timer size={20} className="text-brand-600" aria-hidden /> {plan.title}</h2>}
+        {!hideTitle && <h2 className="flex items-center gap-2 text-lg font-extrabold"><Timer size={20} className="text-brand-600 dark:text-brand-400" aria-hidden /> {plan.title}</h2>}
         {plan.meta.length > 0 && (
           <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-gray-600 dark:text-gray-300">
             {plan.meta.map((m, i) => <span key={i}><b>{m.label}:</b> {m.value}</span>)}

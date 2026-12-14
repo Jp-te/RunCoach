@@ -40,7 +40,7 @@ export default function ResetPassword() {
           <p className="rounded-lg bg-yellow-50 p-3 text-yellow-800 dark:bg-yellow-950 dark:text-yellow-200">
             Link inválido ou expirado. Solicite um novo link e abra-o no mesmo navegador em que fez o pedido.
           </p>
-          <Link to="/esqueci-senha" className="font-medium text-brand-600 hover:underline">
+          <Link to="/esqueci-senha" className="font-medium text-brand-600 dark:text-brand-400 hover:underline">
             Solicitar novo link
           </Link>
         </div>

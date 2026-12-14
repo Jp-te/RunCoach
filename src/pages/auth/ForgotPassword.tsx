@@ -45,7 +45,7 @@ export default function ForgotPassword() {
         </form>
       )}
       <p className="mt-4 text-center text-sm">
-        <Link to="/login" className="font-medium text-brand-600 hover:underline">
+        <Link to="/login" className="font-medium text-brand-600 dark:text-brand-400 hover:underline">
           Voltar para o login
         </Link>
       </p>

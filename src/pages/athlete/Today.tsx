@@ -273,7 +273,7 @@ export default function Today() {
             const isToday = d === today;
             return (
               <div key={d} className="flex flex-col items-center gap-1">
-                <span className={`text-[11px] font-semibold uppercase ${isToday ? 'text-brand-600' : 'text-gray-400'}`}>{weekdayOf(d).slice(0, 3)}</span>
+                <span className={`text-[11px] font-semibold uppercase ${isToday ? 'text-brand-600 dark:text-brand-400' : 'text-gray-400'}`}>{weekdayOf(d).slice(0, 3)}</span>
                 <span aria-label={`${weekdayOf(d)}: ${st === 'done' ? 'feito' : st === 'missed' ? 'não feito' : st === 'todo' ? 'a fazer' : 'descanso'}`}
                   className={`flex h-9 w-9 items-center justify-center rounded-full text-sm font-bold ${
                     st === 'done' ? 'bg-green-500 text-white' : st === 'missed' ? 'bg-red-100 text-red-600 dark:bg-red-950 dark:text-red-300' : st === 'todo' ? 'bg-brand-100 text-brand-700 dark:bg-brand-900/40 dark:text-brand-300' : 'bg-gray-100 text-gray-400 dark:bg-gray-800'

@@ -32,7 +32,7 @@ export function InstallInstructions() {
             Escolha <SquarePlus size={14} className="inline" /> <b>Adicionar à Tela de Início</b>.
           </li>
         </ol>
-        {ios && <p className="mt-2 text-xs text-brand-600">Você está em um iPhone/iPad: siga estes passos.</p>}
+        {ios && <p className="mt-2 text-xs text-brand-600 dark:text-brand-400">Você está em um iPhone/iPad: siga estes passos.</p>}
       </div>
       <div className="rounded-xl border border-gray-200 p-4 dark:border-gray-800">
         <p className="mb-2 font-bold">Android (Chrome)</p>
@@ -58,7 +58,7 @@ export default function Install() {
     <AuthCard title="Instalar o RunCoach" subtitle="Use como um aplicativo, direto da tela inicial do celular.">
       <InstallInstructions />
       <p className="mt-4 text-center text-sm">
-        <Link to="/login" className="font-medium text-brand-600 hover:underline">
+        <Link to="/login" className="font-medium text-brand-600 dark:text-brand-400 hover:underline">
           Voltar para o login
         </Link>
       </p>

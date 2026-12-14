@@ -28,7 +28,7 @@ export function AuthCard({ title, subtitle, children }: { title: string; subtitl
           <div className="mt-5">{children}</div>
         </div>
         <p className="mt-4 text-center text-sm">
-          <Link to="/instalar" className="font-medium text-brand-600 hover:underline">
+          <Link to="/instalar" className="font-medium text-brand-600 dark:text-brand-400 hover:underline">
             Instalar o RunCoach no celular
           </Link>
         </p>
@@ -118,7 +118,7 @@ export default function Login() {
 
       <div className="mt-4 flex flex-col gap-2 text-center text-sm">
         {mode === 'entrar' && (
-          <Link to="/esqueci-senha" className="font-medium text-brand-600 hover:underline">
+          <Link to="/esqueci-senha" className="font-medium text-brand-600 dark:text-brand-400 hover:underline">
             Esqueci minha senha
           </Link>
         )}

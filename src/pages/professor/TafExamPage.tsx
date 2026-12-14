@@ -54,7 +54,7 @@ export default function TafExamPage() {
 
   return (
     <div>
-      <Link to="/professor/taf" className="mb-3 inline-flex items-center gap-1 text-sm font-medium text-brand-600 hover:underline"><ArrowLeft size={16} /> Preparação TAF</Link>
+      <Link to="/professor/taf" className="mb-3 inline-flex items-center gap-1 text-sm font-medium text-brand-600 dark:text-brand-400 hover:underline"><ArrowLeft size={16} /> Preparação TAF</Link>
 
       <Section title="Dados do concurso" className="mb-5">
         <div className="grid gap-3 sm:grid-cols-2">

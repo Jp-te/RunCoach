@@ -33,7 +33,7 @@ export function TargetPicker({ athletes, groups, athleteIds, groupIds, onChange 
           <span>Atletas ativos ({athleteIds.length} selecionados)</span>
           <button
             type="button"
-            className="text-xs font-semibold text-brand-600 hover:underline"
+            className="text-xs font-semibold text-brand-600 dark:text-brand-400 hover:underline"
             onClick={() => onChange(athleteIds.length === active.length ? [] : active.map((a) => a.id), groupIds)}
           >
             {athleteIds.length === active.length ? 'Limpar' : 'Selecionar todos'}

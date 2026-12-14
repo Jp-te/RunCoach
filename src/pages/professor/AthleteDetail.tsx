@@ -54,7 +54,7 @@ export default function AthleteDetail() {
 
   return (
     <div>
-      <Link to="/professor/atletas" className="mb-3 inline-flex items-center gap-1 text-sm font-medium text-brand-600 hover:underline">
+      <Link to="/professor/atletas" className="mb-3 inline-flex items-center gap-1 text-sm font-medium text-brand-600 dark:text-brand-400 hover:underline">
         <ArrowLeft size={16} /> Atletas
       </Link>
 
@@ -83,7 +83,7 @@ export default function AthleteDetail() {
 
       <div className="mb-4 flex gap-1 overflow-x-auto border-b border-gray-200 dark:border-gray-800" role="tablist">
         {TABS.map((t) => (
-          <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)} className={clsx('whitespace-nowrap border-b-2 px-4 py-2 text-sm font-semibold', tab === t.id ? 'border-brand-500 text-brand-600' : 'border-transparent text-gray-500 hover:text-gray-800 dark:hover:text-gray-200')}>
+          <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)} className={clsx('whitespace-nowrap border-b-2 px-4 py-2 text-sm font-semibold', tab === t.id ? 'border-brand-500 text-brand-600 dark:text-brand-400' : 'border-transparent text-gray-500 hover:text-gray-800 dark:hover:text-gray-200')}>
             {t.label}
           </button>
         ))}
@@ -147,7 +147,7 @@ function TrainingTab({ athleteId, professorId }: { athleteId: string; professorI
           return (
             <div key={d} className="card p-3 sm:p-4">
               <div className="flex items-center justify-between">
-                <p className={clsx('font-bold', d === todayISO() && 'text-brand-600')}>{weekdayOf(d)} • {formatDateBR(d)}</p>
+                <p className={clsx('font-bold', d === todayISO() && 'text-brand-600 dark:text-brand-400')}>{weekdayOf(d)} • {formatDateBR(d)}</p>
                 <Button size="sm" variant="ghost" onClick={() => setEditing({ w: null, date: d })} aria-label={`Adicionar treino em ${formatDateBR(d)}`}><Plus size={15} /></Button>
               </div>
               {ws.length === 0 ? <p className="text-sm text-gray-400">Descanso / sem treino</p> : (

@@ -312,11 +312,15 @@ export default function Recorder() {
 
       {phase === 'idle' && (
         <>
-          <div className="relative isolate overflow-hidden rounded-3xl bg-gray-900 p-5 pt-16 text-white">
-            <img src={heroRun} alt="" aria-hidden className="absolute inset-0 -z-10 h-full w-full object-cover opacity-50" />
-            <div className="absolute inset-0 -z-10 bg-gradient-to-t from-gray-950 via-gray-950/50 to-transparent" aria-hidden />
-            <h1 className="font-display text-4xl uppercase leading-none tracking-wide">Vamos treinar? 🏃</h1>
-            <p className="mt-1 text-sm text-white/80">Escolha a atividade, confira o GPS e toque em iniciar.</p>
+          <div className="relative -mx-4 -mt-5 h-[290px] overflow-hidden rounded-b-3xl sm:-mx-6 lg:mx-0 lg:mt-0 lg:rounded-3xl dark:rounded-none lg:dark:rounded-3xl">
+            <img src={heroRun} alt="" aria-hidden className="absolute inset-0 h-full w-full object-cover" />
+            <div aria-hidden className="absolute inset-0 bg-gradient-to-b from-gray-950/15 via-gray-950/5 to-gray-950" />
+            <span className="absolute left-5 top-[calc(1.5rem+env(safe-area-inset-top))] text-[13px] font-semibold tracking-[0.14em] text-white lg:hidden">RUNCOACH</span>
+            <div className="absolute inset-x-5 bottom-6 flex flex-col gap-1.5 text-white">
+              <span className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-400">Pronto para gravar</span>
+              <h1 className="font-display text-[52px] leading-none">Vamos treinar?</h1>
+              <span className="text-[15px] leading-snug text-gray-300">Escolha a atividade, confira o GPS e toque em iniciar.</span>
+            </div>
           </div>
 
           {recover && (
@@ -327,19 +331,19 @@ export default function Recorder() {
             </div>
           )}
 
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4" role="radiogroup" aria-label="Atividade">
+          <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label="Atividade">
             {GPS_SPORTS.map((x) => (
               <button key={x.value} type="button" role="radio" aria-checked={sport === x.value} onClick={() => setSport(x.value)}
-                className={`flex min-h-[96px] flex-col items-center justify-center gap-1 rounded-2xl border-2 p-3 text-center transition active:scale-95 ${sport === x.value ? 'scale-[1.02] border-brand-500 bg-brand-50 text-brand-700 shadow-md dark:bg-brand-900/30 dark:text-brand-300' : 'border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900'}`}>
-                <span className="text-3xl" aria-hidden>{x.emoji}</span>
-                <span className="text-sm font-bold">{x.label.split(' / ')[0]}</span>
+                className={`flex h-[78px] flex-col items-center justify-center gap-1 rounded-[14px] border-2 px-1 text-center transition active:scale-95 ${sport === x.value ? 'border-brand-400 bg-gray-100 text-brand-700 dark:bg-gray-900 dark:text-brand-400' : 'border-transparent bg-gray-100 dark:bg-gray-900'}`}>
+                <span className="text-2xl leading-none" aria-hidden>{x.emoji}</span>
+                <span className="text-xs font-bold">{x.label.split(' / ')[0]}</span>
               </button>
             ))}
           </div>
 
-          <div className="card flex items-center justify-between gap-3 p-4">
-            <div className="flex items-center gap-3">
-              <span className={`flex h-10 w-10 items-center justify-center rounded-full ${gps.state === 'ok' ? 'bg-green-100 text-green-600' : gps.state === 'weak' ? 'bg-amber-100 text-amber-600' : gps.state === 'error' ? 'bg-red-100 text-red-600' : 'bg-gray-100 text-gray-500 dark:bg-gray-800'}`}>
+          <div className="flex items-center justify-between gap-3 rounded-[14px] bg-gray-100 p-3.5 dark:bg-gray-900">
+            <div className="flex min-w-0 items-center gap-3">
+              <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${gps.state === 'ok' ? 'bg-green-100 text-green-600' : gps.state === 'weak' ? 'bg-amber-100 text-amber-600' : gps.state === 'error' ? 'bg-red-100 text-red-600' : 'bg-gray-100 text-gray-500 dark:bg-gray-800'}`}>
                 <Satellite size={20} className={gps.state === 'checking' ? 'animate-pulse' : ''} />
               </span>
               <div>
@@ -352,12 +356,12 @@ export default function Recorder() {
 
           {planned.length > 0 && (
             <div>
-              <p className="mb-2 text-sm font-bold">Qual treino você vai fazer?</p>
+              <p className="mb-2 font-display text-2xl uppercase leading-none tracking-wide">Qual treino você vai fazer?</p>
               <div className="flex gap-2 overflow-x-auto pb-1">
-                <button onClick={() => setWorkoutId('none')} className={`shrink-0 rounded-2xl border-2 px-4 py-2.5 text-sm font-bold ${chosen === '' ? 'border-brand-500 bg-brand-50 text-brand-700 dark:bg-brand-900/30' : 'border-gray-200 dark:border-gray-800'}`}>Livre</button>
+                <button onClick={() => setWorkoutId('none')} className={`shrink-0 rounded-[14px] border-2 px-4 py-2.5 text-sm font-bold ${chosen === '' ? 'border-brand-400 bg-gray-100 text-brand-700 dark:bg-gray-900 dark:text-brand-400' : 'border-transparent bg-gray-100 dark:bg-gray-900'}`}>Livre</button>
                 {planned.map((w) => (
-                  <button key={w.id} onClick={() => setWorkoutId(w.id)} className={`shrink-0 rounded-2xl border-2 px-4 py-2.5 text-left text-sm ${chosen === w.id ? 'border-brand-500 bg-brand-50 text-brand-700 dark:bg-brand-900/30' : 'border-gray-200 dark:border-gray-800'}`}>
-                    <span className="block font-bold">{w.name}</span>
+                  <button key={w.id} onClick={() => setWorkoutId(w.id)} className={`shrink-0 rounded-[14px] border-2 px-4 py-2.5 text-left text-sm ${chosen === w.id ? 'border-brand-400 bg-gray-100 dark:bg-gray-900' : 'border-transparent bg-gray-100 dark:bg-gray-900'}`}>
+                    <span className="block font-display text-xl leading-tight">{w.name}</span>
                     <span className="block text-xs text-gray-500">{w.distance_m ? formatDistance(w.distance_m) : workoutTypeLabel(w.workout_type)}</span>
                   </button>
                 ))}
@@ -365,9 +369,9 @@ export default function Recorder() {
             </div>
           )}
 
-          {wk && <div className="card p-3"><p className="mb-2 text-sm font-bold">📋 O que fazer hoje</p><RunPlan w={wk} /></div>}
+          {wk && <div className="card p-3"><p className="mb-2 font-display text-2xl uppercase leading-none tracking-wide">O que fazer hoje</p><RunPlan w={wk} /></div>}
 
-          <label className="card flex cursor-pointer items-center justify-between gap-3 p-4">
+          <label className="flex cursor-pointer items-center justify-between gap-3 rounded-[14px] bg-gray-100 p-3.5 dark:bg-gray-900">
             <span><span className="block font-bold">Treinador por voz</span><span className="text-xs text-gray-500">Avisa o tempo e o ritmo a cada km</span></span>
             <span className={`relative h-7 w-12 shrink-0 rounded-full transition ${voice ? 'bg-brand-500' : 'bg-gray-300 dark:bg-gray-700'}`}>
               <input type="checkbox" className="peer sr-only" checked={voice} onChange={(e) => setVoice(e.target.checked)} aria-label="Treinador por voz" />
@@ -377,8 +381,8 @@ export default function Recorder() {
 
           <p className="px-2 text-center text-xs text-gray-500">Mantenha a tela ligada e esta página aberta: o navegador pausa o GPS em segundo plano. Se a página fechar, a gravação fica salva e dá para recuperar.</p>
           <div className="sticky bottom-24 z-20 lg:bottom-4">
-            <button onClick={() => setCount(3)} aria-label={`Iniciar ${sp.label}`} className="flex h-16 w-full items-center justify-center gap-3 rounded-2xl bg-gradient-to-r from-brand-500 to-brand-600 text-xl font-black tracking-wide text-on-brand shadow-xl ring-4 ring-gray-50 transition active:scale-[0.98] dark:ring-gray-950">
-              <Play size={26} fill="currentColor" /> INICIAR {sp.label.split(' / ')[0].toUpperCase()}
+            <button onClick={() => setCount(3)} aria-label={`Iniciar ${sp.label}`} className="flex h-14 w-full items-center justify-center gap-2 rounded-[14px] bg-brand-500 text-base font-bold tracking-[0.04em] text-on-brand shadow-xl transition active:scale-[0.98]">
+              <Play size={20} fill="currentColor" /> Iniciar {sp.label.split(' / ')[0].toLowerCase()}
             </button>
           </div>
         </>

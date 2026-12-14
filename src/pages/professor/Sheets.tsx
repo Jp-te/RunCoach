@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ClipboardList, Plus, Trash2 } from 'lucide-react';
+import { ClipboardList, FileUp, Plus, Trash2 } from 'lucide-react';
+import PdfImportDialog from '../../components/PdfImportDialog';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../contexts/ToastContext';
 import { useAsync } from '../../hooks/useAsync';
@@ -23,6 +24,7 @@ export default function Sheets() {
     return { sheets, counts };
   }, []);
   const [creating, setCreating] = useState(false);
+  const [importing, setImporting] = useState(false);
   const [deleting, setDeleting] = useState<Sheet | null>(null);
   const [name, setName] = useState('');
   const [kind, setKind] = useState('semanal');
@@ -52,6 +54,12 @@ export default function Sheets() {
   return (
     <div>
       <PageHeader title="Planilhas" subtitle="Monte planilhas reutilizáveis e atribua a atletas ou grupos." actions={<Button onClick={() => { setName(''); setDescription(''); setErr(''); setCreating(true); }}><Plus size={16} /> Nova planilha</Button>} />
+
+      <button type="button" onClick={() => setImporting(true)} className="mb-4 flex w-full items-center gap-3 rounded-[14px] border-2 border-dashed border-brand-500/60 bg-brand-500/10 p-4 text-left">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-500 text-on-brand"><FileUp size={22} /></span>
+        <span className="min-w-0"><span className="block font-display text-2xl leading-tight">Importar planilha em PDF</span><span className="block text-sm text-gray-600 dark:text-gray-400">Envie o PDF (ou foto) e mande os treinos para um ou vários alunos.</span></span>
+      </button>
+      {importing && <PdfImportDialog open onClose={() => setImporting(false)} />}
 
       {data.sheets.length === 0 ? (
         <div className="card"><EmptyState icon={<ClipboardList size={24} />} title="Nenhuma planilha criada" text="Crie uma planilha diária, semanal, mensal ou personalizada." /></div>

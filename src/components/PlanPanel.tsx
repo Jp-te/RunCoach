@@ -17,7 +17,7 @@ import { Badge, EmptyState, ErrorBox, Section, Spinner } from './ui/Misc';
 
 const nextMonday = () => addDays(startOfWeek(todayISO()), 7);
 
-interface Draft {
+export interface Draft {
   data: PlanData;
   file: string;
   ocr: boolean;
@@ -155,7 +155,7 @@ function StartDate({ value, onChange }: { value: string; onChange: (v: string) =
   );
 }
 
-function ImportReview({ draft: initial, onClose, onSave }: { draft: Draft; onClose: () => void; onSave: (data: PlanData, startDate: string, generate: boolean) => Promise<void> }) {
+export function ImportReview({ draft: initial, onClose, onSave }: { draft: Draft; onClose: () => void; onSave: (data: PlanData, startDate: string, generate: boolean) => Promise<void> }) {
   const toast = useToast();
   const [draft, setDraft] = useState(initial);
   const [start, setStart] = useState(nextMonday());

@@ -123,6 +123,7 @@ export default function Recorder() {
   sportRef.current = sport;
 
   const onPos = useCallback((pos: { timestamp: number; coords: { latitude: number; longitude: number; accuracy: number; altitude: number | null; speed?: number | null } }) => {
+    if (Date.now() - pos.timestamp > 15000) return; // leitura antiga em cache: não é a posição atual
     const prev = stRef.current;
     const next = addPoint(prev, { lat: pos.coords.latitude, lng: pos.coords.longitude, t: pos.timestamp, alt: pos.coords.altitude, acc: pos.coords.accuracy, speed: pos.coords.speed }, sportRef.current === 'ciclismo' ? BIKE : FOOT);
     if (prev.pts.length === 0 && next.pts.length === 1) { startedAt.current = Date.now(); pausedMs.current = 0; }
@@ -136,7 +137,7 @@ export default function Recorder() {
         localStorage.setItem(KEY, JSON.stringify(snap));
       } catch { /* armazenamento cheio/indisponível: segue gravando */ }
     }
-    setGpsMsg(pos.coords.accuracy > 20 ? `Sinal fraco (±${Math.round(pos.coords.accuracy)} m) — ignorando leituras imprecisas` : '');
+    setGpsMsg(next.pts.length === 0 ? `Buscando sinal melhor (±${Math.round(pos.coords.accuracy)} m) — aguarde antes de começar a correr` : pos.coords.accuracy > 20 ? `Sinal fraco (±${Math.round(pos.coords.accuracy)} m) — ignorando leituras imprecisas` : '');
     if (voiceRef.current && next.splits.length > prev.splits.length) {
       const sp = next.splits[next.splits.length - 1];
       const avg = avgPaceS(next);

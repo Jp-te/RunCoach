@@ -31,12 +31,13 @@ export interface TrackState {
 
 export interface TrackOptions {
   maxAccuracyM: number; // descarta leituras piores que isso
+  startAccuracyM: number; // o 1º ponto da rota exige um sinal melhor (evita começar com a posição errada)
   maxSpeedMs: number; // descarta saltos impossíveis
   minStepM: number; // ignora tremor parado
   stopSpeedMs: number; // abaixo disso o tempo não conta (pausa automática)
 }
-export const FOOT: TrackOptions = { maxAccuracyM: 20, maxSpeedMs: 12, minStepM: 2.5, stopSpeedMs: 0.6 };
-export const BIKE: TrackOptions = { maxAccuracyM: 20, maxSpeedMs: 25, minStepM: 3.5, stopSpeedMs: 0.8 };
+export const FOOT: TrackOptions = { maxAccuracyM: 20, startAccuracyM: 12, maxSpeedMs: 12, minStepM: 2.5, stopSpeedMs: 0.6 };
+export const BIKE: TrackOptions = { maxAccuracyM: 20, startAccuracyM: 12, maxSpeedMs: 25, minStepM: 3.5, stopSpeedMs: 0.8 };
 
 export const initTrack = (): TrackState => ({
   pts: [], distance_m: 0, moving_s: 0, gain_m: 0, splits: [], last: null, kmMark: { m: 0, s: 0 }, altRef: null, ignored: 0, kf: null, lastAcc: null,
@@ -72,6 +73,7 @@ function smooth(kf: TrackState['kf'], p: GeoPoint): { kf: NonNullable<TrackState
 /** Adiciona um ponto (função pura: devolve novo estado). */
 export function addPoint(s: TrackState, raw: GeoPoint, o: TrackOptions = FOOT): TrackState {
   if (raw.acc != null && raw.acc > o.maxAccuracyM) return { ...s, ignored: s.ignored + 1 };
+  if (!s.last && !s.kf && raw.acc != null && raw.acc > o.startAccuracyM) return { ...s, ignored: s.ignored + 1 };
   const sm = smooth(s.kf, raw);
   const p = sm.pt;
   const accepted = { lastAcc: raw.acc ?? s.lastAcc, kf: sm.kf };
@@ -83,6 +85,8 @@ export function addPoint(s: TrackState, raw: GeoPoint, o: TrackOptions = FOOT): 
   const d = haversine(s.last, p);
   const v = d / dt;
   if (v > o.maxSpeedMs) return { ...s, ignored: s.ignored + 1 };
+  // salto incoerente com a velocidade medida pelo próprio GPS (Doppler): provável erro de posição
+  if (raw.speed != null && raw.speed >= 0 && d > 20 && v > raw.speed * 3 + 3) return { ...s, ignored: s.ignored + 1 };
   // parado: o GPS informa velocidade ~0, ou o passo é menor que o erro esperado — não acumula tremor
   const stoppedByGps = raw.speed != null && raw.speed < 0.3 && d < 12;
   // só registra o passo quando o deslocamento supera o erro esperado do GPS: evita que o "serrilhado" some metros a mais

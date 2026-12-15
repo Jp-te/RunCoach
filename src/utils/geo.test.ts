@@ -94,3 +94,20 @@ describe('geo', () => {
     });
   });
 });
+
+describe('precisão extra', () => {
+  it('não começa a rota com sinal fraco', () => {
+    let s = initTrack();
+    s = addPoint(s, { lat: -15.8, lng: -47.9, t: 0, acc: 18 });
+    expect(s.pts.length).toBe(0);
+    s = addPoint(s, { lat: -15.8, lng: -47.9, t: 1000, acc: 8 });
+    expect(s.pts.length).toBe(1);
+  });
+  it('descarta salto incoerente com a velocidade do GPS', () => {
+    let s = initTrack();
+    s = addPoint(s, { lat: -15.8, lng: -47.9, t: 0, acc: 5, speed: 3 });
+    const jump = addPoint(s, { lat: -15.8, lng: -47.8995, t: 2000, acc: 5, speed: 3 }); // ~54 m em 2 s
+    expect(jump.distance_m).toBe(0);
+    expect(jump.ignored).toBe(1);
+  });
+});

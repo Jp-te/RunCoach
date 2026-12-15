@@ -122,3 +122,32 @@ describe('leitura por OCR (foto/PDF escaneado)', () => {
     expect(text).toContain('SIMULADO 2');
   });
 });
+
+import { extractRunFields } from './planParser';
+describe('extractRunFields', () => {
+  it('tiros com pausa', () => {
+    const f = extractRunFields("8' trote leve + 6x 400m em Z4 (1'40\"–1'45\") | Pausa: 1'30\"");
+    expect(f).toMatchObject({ sets: 6, distance_m: 2400, rest: "1'30\"" });
+    expect(f.planned_pace_s).toBeUndefined();
+  });
+  it('faixa partida em duas linhas continua sem inventar ritmo', () => {
+    const f = extractRunFields("10' trote leve + 3x 800m (3'20\"– 3'25\") | Pausa: 2'");
+    expect(f).toMatchObject({ sets: 3, distance_m: 2400, rest: "2'" });
+    expect(f.planned_pace_s).toBeUndefined();
+  });
+  it('distância com tempo único', () => {
+    const f = extractRunFields("8' trote leve + 1.600m Z3 (7'40\") + 3' pausa + 800m (3'40\")");
+    expect(f.distance_m).toBe(1600);
+    expect(f.planned_time_s).toBe(460);
+    expect(f.planned_pace_s).toBe(288);
+  });
+  it('simulado com meta em faixa só guarda a distância', () => {
+    const f = extractRunFields("SIMULADO 1: Aquec. 10' + 2.400m (Meta: 13'30\"–14'00\")");
+    expect(f.distance_m).toBe(2400);
+    expect(f.planned_time_s).toBeUndefined();
+  });
+  it('tempo total simples', () => {
+    expect(extractRunFields('28 min corrida contínua em Z2 (ritmo constante)').planned_time_s).toBe(1680);
+    expect(extractRunFields("25 min alternando: 3' trote Z2 + 1' caminhada rápida").planned_time_s).toBeUndefined();
+  });
+});

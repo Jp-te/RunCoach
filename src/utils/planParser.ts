@@ -254,6 +254,61 @@ const blank = (): WorkoutFields => ({
   cooldown: null, notes: null,
 });
 
+
+const toSec = (m: string, sec?: string) => parseInt(m, 10) * 60 + (sec ? parseInt(sec, 10) : 0);
+const meters = (v: string) => parseInt(v.replace(/\./g, ''), 10);
+
+/**
+ * Extrai campos estruturados de um texto de treino de corrida. Só preenche o que está
+ * escrito sem ambiguidade; faixas de tempo ("3'20\"–3'25\"") ficam no texto, nunca viram média.
+ */
+export function extractRunFields(text: string): Partial<WorkoutFields> {
+  const t = text.replace(/\s+/g, ' ').trim();
+  const out: Partial<WorkoutFields> = {};
+  // aquecimento no início: "8' trote leve + ..." ou "Aquec. 10' + ..."
+  const wu = t.match(/^(?:Aquec\.?\s*)?(\d+)\s*(?:'|min)\s*(trote(?:\s+(?:bem\s+)?leve)?(?:\s+Z\d)?)?\s*\+\s*(.+)$/i);
+  let body = t.replace(/^SIMULADO[^:]*:\s*Aquec\.?\s*\d+\s*(?:'|min)\s*\+\s*/i, '');
+  if (wu && (wu[2] || /^aquec/i.test(t)) && /\d/.test(wu[3])) {
+    // o aquecimento continua dentro de main_part (o guia de corrida lê a sequência inteira)
+    body = wu[3].trim();
+  }
+  // pausa/descanso
+  const rest = body.match(/\|\s*Pausa:\s*(.+)$/i);
+  if (rest) {
+    out.rest = rest[1].trim();
+    body = body.replace(/\s*\|\s*Pausa:.+$/i, '').trim();
+  }
+  // Nx Dm (tiros / intervalados): séries e distância total
+  const rep = body.match(/^(\d+)\s*x\s*([\d.]+)\s*m\b/i);
+  if (rep) {
+    const n = parseInt(rep[1], 10);
+    const d = meters(rep[2]);
+    out.sets = n;
+    out.distance_m = n * d;
+    out.reps = null;
+    const paren = body.match(/\(([^)]*)\)/);
+    const one = paren && !/[–-]/.test(paren[1]) ? body.match(/\((\d+)'(?:(\d{1,2})")?\)|\b(\d{2})"\)/) : null;
+    if (one && one[3]) out.planned_pace_s = Math.round((parseInt(one[3], 10) / d) * 1000);
+    else if (one) out.planned_pace_s = Math.round((toSec(one[1], one[2]) / d) * 1000);
+  } else {
+    // distância única com tempo único entre parênteses: "1.600m Z3 (7'40")" / "2.400m (Meta: 13'30"–14'00")"
+    const single = body.match(/^([\d.]{3,6})\s*m\b[^()+]*\((?:Meta:\s*)?(?:≤\s*)?(\d+)'(?:(\d{2})")?\)/i);
+    const dist = body.match(/(?:^|\s)([\d.]{3,6})\s*m\b/i);
+    if (single && !/[–-]/.test(body.slice(body.indexOf('('), body.indexOf(')') + 1))) {
+      const d = meters(single[1]);
+      out.distance_m = d;
+      out.planned_time_s = toSec(single[2], single[3]);
+      out.planned_pace_s = Math.round((out.planned_time_s / d) * 1000);
+    } else if (dist && /simulado/i.test(t) && !/\+\s*\d/.test(body)) {
+      out.distance_m = meters(dist[1]); // meta em faixa: só a distância
+    }
+    // "28 min corrida contínua ..." → tempo total
+    const mins = body.match(/^(\d+)\s*min\b/i);
+    if (mins && !/alternando/i.test(body)) out.planned_time_s = parseInt(mins[1], 10) * 60;
+  }
+  return out;
+}
+
 /** Treinos de corrida (colunas com dia da semana) e de academia (grupos com dia entre parênteses). */
 export function planToWorkouts(plan: PlanData): PlannedWorkout[] {
   const out: PlannedWorkout[] = [];
@@ -275,6 +330,7 @@ export function planToWorkouts(plan: PlanData): PlannedWorkout[] {
             name: `Sem ${r.week} — ${col}`,
             workout_type: guessType(col, text),
             main_part: text,
+            ...(guessType(col, text) === 'forca' ? {} : extractRunFields(text)),
             notes: s.title,
           },
         });

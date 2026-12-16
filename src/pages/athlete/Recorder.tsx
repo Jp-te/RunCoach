@@ -400,7 +400,7 @@ export default function Recorder() {
               <span className="inline-flex items-center gap-2 text-[13px] text-gray-400"><span className={`h-[9px] w-[9px] rounded-full ${gpsDot}`} aria-hidden />GPS · {sp.label.split(' / ')[0]}</span>
             </div>
 
-            <div className={wk ? 'mt-14' : 'mt-14'}>{wk && <RunGuide w={wk} elapsedS={elapsed} recording={phase === 'recording'} voice={voice} speak={speak} />}</div>
+            <div className={wk ? 'mt-14' : 'mt-14'}>{wk && <RunGuide w={wk} elapsedS={elapsed} distanceM={stRef.current.distance_m} recording={phase === 'recording'} voice={voice} speak={speak} />}</div>
 
             <div className={`flex flex-col items-center pt-1.5 ${wk ? '' : 'mt-14'}`}>
               <p className="font-display text-[130px] leading-[0.95] tracking-[-0.03em] tabular-nums" aria-label="Distância em quilômetros">{(dist / 1000).toFixed(2).replace('.', ',')}</p>

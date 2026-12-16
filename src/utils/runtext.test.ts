@@ -38,3 +38,47 @@ describe('parseSteps', () => {
     expect(parseSteps('Correr leve')).toBeNull();
   });
 });
+
+import { advanceGuide, buildGuide, parseRestMinutes } from './runtext';
+describe('buildGuide', () => {
+  it('tiros por distância com aquecimento, pausa e desaquecimento', () => {
+    const g = buildGuide({ main_part: "8' trote leve + 3x 400m em Z4 (1'40\"–1'45\") | Pausa: 1'30\" + 5' solto" })!;
+    expect(g.hasDistance).toBe(true);
+    expect(g.segs.map((s) => s.kind)).toEqual(['run', 'fast', 'rest', 'fast', 'rest', 'fast', 'run']);
+    expect(g.segs[1]).toMatchObject({ meters: 400, rep: 1, reps: 3 });
+    expect(g.segs[2].minutes).toBe(1.5);
+  });
+  it('simulado: aquecimento + distância', () => {
+    const g = buildGuide({ main_part: "SIMULADO 1: Aquec. 10' + 2.400m (Meta: 13'30\"–14'00\")" })!;
+    expect(g.segs[0]).toMatchObject({ minutes: 10 });
+    expect(g.segs[1]).toMatchObject({ meters: 2400, kind: 'fast' });
+  });
+  it('contínuo por tempo e por distância planejada', () => {
+    expect(buildGuide({ main_part: '28 min corrida contínua em Z2' })!.segs[0].minutes).toBe(28);
+    expect(buildGuide({ main_part: 'Rodagem leve', distance_m: 5000 })!.segs[0].meters).toBe(5000);
+    expect(buildGuide({ main_part: 'Livre' })).toBeNull();
+  });
+  it('mantém o guia por tempo existente', () => {
+    expect(buildGuide({ main_part: "25 min alternando: 3' trote Z2 + 1' caminhada rápida" })!.hasDistance).toBe(false);
+  });
+  it('pausas', () => {
+    expect(parseRestMinutes("1'30\"")).toBe(1.5);
+    expect(parseRestMinutes('60–90s')).toBe(1.5);
+    expect(parseRestMinutes('2 min')).toBe(2);
+    expect(parseRestMinutes('livre')).toBeNull();
+  });
+});
+describe('advanceGuide', () => {
+  const g = buildGuide({ main_part: "5' trote + 2x 400m | Pausa: 1'" })!;
+  it('avança por tempo e depois por distância', () => {
+    let st = { idx: 0, t0: 0, d0: 0 };
+    st = advanceGuide(g.segs, st, 4, 600);
+    expect(st.idx).toBe(0);
+    st = advanceGuide(g.segs, st, 5.2, 700);
+    expect(st.idx).toBe(1);
+    st = advanceGuide(g.segs, st, 7, 1000); // 300 m do tiro
+    expect(st.idx).toBe(1);
+    st = advanceGuide(g.segs, st, 7.5, 1110); // 410 m
+    expect(st.idx).toBe(2);
+  });
+});

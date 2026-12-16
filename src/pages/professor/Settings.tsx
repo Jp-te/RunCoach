@@ -15,6 +15,7 @@ import { distanceToMeters, formatDistance } from '../../utils/format';
 import { InstallInstructions } from '../Install';
 import PasswordCard from '../../components/PasswordCard';
 import AccentPicker from '../../components/AccentPicker';
+import AvatarUploader from '../../components/AvatarUploader';
 import PushCard from '../../components/PushCard';
 import { Button } from '../../components/ui/Button';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
@@ -77,6 +78,7 @@ export default function Settings() {
       <PageHeader title="Configurações" />
 
       <Section title="Meu perfil e aparência">
+        {profile && <div className="mb-4"><AvatarUploader userId={profile.id} name={profile.full_name ?? ''} /></div>}
         <form onSubmit={saveName} className="flex max-w-xl flex-wrap items-end gap-3">
           <Field label="Nome" className="min-w-[220px] flex-1"><input className="input" value={name} onChange={(e) => setName(e.target.value)} /></Field>
           <Button type="submit">Salvar</Button>

@@ -4,6 +4,7 @@ import { useTheme } from '../../contexts/ThemeContext';
 import { InstallInstructions } from '../Install';
 import PasswordCard from '../../components/PasswordCard';
 import AccentPicker from '../../components/AccentPicker';
+import AvatarUploader from '../../components/AvatarUploader';
 import PushCard from '../../components/PushCard';
 import { Button } from '../../components/ui/Button';
 import { PageHeader, Section } from '../../components/ui/Misc';
@@ -17,6 +18,7 @@ export default function Account() {
     <div className="space-y-5">
       <PageHeader title="Minha conta" />
       <Section title="Meus dados">
+        {profile && <div className="mb-4"><AvatarUploader userId={profile.id} name={athlete?.full_name ?? profile.full_name ?? ''} /></div>}
         <dl className="grid gap-3 text-sm sm:grid-cols-2">
           <div><dt className="text-xs text-gray-500">Nome</dt><dd className="font-semibold">{athlete?.full_name ?? profile?.full_name}</dd></div>
           <div><dt className="text-xs text-gray-500">E-mail</dt><dd className="font-semibold">{profile?.email}</dd></div>

@@ -14,6 +14,7 @@ import { Button } from '../../components/ui/Button';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { Field } from '../../components/ui/Field';
 import { Modal } from '../../components/ui/Modal';
+import Avatar from '../../components/Avatar';
 import { Badge, DemoBadge, EmptyState, ErrorBox, PageHeader, Spinner } from '../../components/ui/Misc';
 
 const schema = z.object({
@@ -83,7 +84,8 @@ export default function Athletes() {
           {filtered.map((a) => (
             <div key={a.id} className="card flex flex-col gap-2 p-4">
               <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
+                <Avatar userId={a.user_id} name={a.full_name} size={44} />
+                <div className="min-w-0 flex-1">
                   <Link to={`/professor/atletas/${a.id}`} className="block truncate text-base font-bold hover:underline">{a.full_name}</Link>
                   <p className="truncate text-sm text-gray-500">{a.email}</p>
                 </div>

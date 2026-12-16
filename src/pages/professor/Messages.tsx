@@ -5,10 +5,10 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useAsync } from '../../hooks/useAsync';
 import { listAthletes } from '../../services/athletes';
 import { listMessages } from '../../services/communication';
+import Avatar from '../../components/Avatar';
 import Conversation from '../../components/Conversation';
 import { EmptyState, ErrorBox, PageHeader, Spinner } from '../../components/ui/Misc';
 
-const initials = (n: string) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join('');
 function shortTime(iso: string): string {
   const d = new Date(iso);
   const now = new Date();
@@ -73,7 +73,7 @@ export default function Messages() {
                     aria-current={selected === a.id}
                     className={clsx('flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-gray-50 dark:hover:bg-gray-800', selected === a.id && 'bg-brand-500/10')}
                   >
-                    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gray-200 font-display text-lg text-gray-700 dark:bg-gray-800 dark:text-gray-200" aria-hidden>{initials(a.full_name)}</span>
+                    <Avatar userId={a.user_id} name={a.full_name} size={44} />
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center justify-between gap-2">
                         <span className={clsx('truncate', unread > 0 ? 'font-bold' : 'font-semibold')}>{a.full_name}</span>
@@ -100,7 +100,7 @@ export default function Messages() {
                 <button onClick={() => { setSelected(''); void reload(); }} className="grid h-9 w-9 place-items-center rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 lg:hidden" aria-label="Voltar para a lista">
                   <ChevronLeft size={22} />
                 </button>
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gray-200 font-display text-lg text-gray-700 dark:bg-gray-800 dark:text-gray-200" aria-hidden>{initials(current.full_name)}</span>
+                <Avatar userId={current.user_id} name={current.full_name} size={40} />
                 <p className="truncate font-display text-2xl leading-none tracking-wide">{current.full_name.toUpperCase()}</p>
               </div>
               <div className="min-h-0 flex-1">

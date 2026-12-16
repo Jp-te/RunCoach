@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { ChevronLeft, Search } from 'lucide-react';
+import { ChevronLeft, ExternalLink, MessageCircle, Search } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import clsx from 'clsx';
 import { useAuth } from '../../contexts/AuthContext';
 import { useAsync } from '../../hooks/useAsync';
@@ -9,6 +10,10 @@ import Avatar from '../../components/Avatar';
 import Conversation from '../../components/Conversation';
 import { EmptyState, ErrorBox, PageHeader, Spinner } from '../../components/ui/Misc';
 
+function waNumber(phone: string): string {
+  const d = phone.replace(/\D/g, '');
+  return d.length <= 11 ? `55${d}` : d;
+}
 function shortTime(iso: string): string {
   const d = new Date(iso);
   const now = new Date();
@@ -101,7 +106,15 @@ export default function Messages() {
                   <ChevronLeft size={22} />
                 </button>
                 <Avatar userId={current.user_id} name={current.full_name} size={40} />
-                <p className="truncate font-display text-2xl leading-none tracking-wide">{current.full_name.toUpperCase()}</p>
+                <p className="min-w-0 flex-1 truncate font-display text-2xl leading-none tracking-wide">{current.full_name.toUpperCase()}</p>
+                {current.phone && (
+                  <a href={`https://wa.me/${waNumber(current.phone)}`} target="_blank" rel="noopener noreferrer" className="grid h-9 w-9 place-items-center rounded-full hover:bg-gray-100 dark:hover:bg-gray-800" aria-label="Abrir conversa no WhatsApp" title="WhatsApp">
+                    <MessageCircle size={19} />
+                  </a>
+                )}
+                <Link to={`/professor/atletas/${current.id}`} className="grid h-9 w-9 place-items-center rounded-full hover:bg-gray-100 dark:hover:bg-gray-800" aria-label="Ver perfil do atleta" title="Ver perfil do atleta">
+                  <ExternalLink size={19} />
+                </Link>
               </div>
               <div className="min-h-0 flex-1">
                 <Conversation key={current.id} athleteId={current.id} professorId={myId} isProfessor />

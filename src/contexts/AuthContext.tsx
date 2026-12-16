@@ -62,7 +62,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const load = useCallback(async (uid: string) => {
-    const { data: p } = await supabase.from('profiles').select('id,email,full_name,role').eq('id', uid).maybeSingle();
+    const { data: p } = await supabase.from('profiles').select('id,email,full_name,role,accent').eq('id', uid).maybeSingle();
     setProfile((p as Profile) ?? null);
     if (p?.role === 'atleta') {
       const { data: a } = await supabase.from('athletes').select('*').eq('user_id', uid).maybeSingle();

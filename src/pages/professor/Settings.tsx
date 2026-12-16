@@ -88,7 +88,7 @@ export default function Settings() {
         <div className="mt-4">
           <p className="label">Cor do aplicativo</p>
           <AccentPicker />
-          <p className="mt-2 text-xs text-gray-500">A escolha fica salva neste aparelho.</p>
+          <p className="mt-2 text-xs text-gray-500">A escolha fica salva na sua conta e vale em todos os aparelhos.</p>
         </div>
       </Section>
 

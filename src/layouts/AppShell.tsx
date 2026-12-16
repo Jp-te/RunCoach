@@ -4,6 +4,7 @@ import clsx from 'clsx';
 import { Activity, LogOut, MoreHorizontal, Moon, RefreshCw, Sun, X } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
+import AccentSync from '../components/AccentSync';
 import { usePWA } from '../hooks/usePWA';
 import { unreadCount } from '../services/communication';
 
@@ -117,6 +118,7 @@ export function AppShell({ items, roleLabel, mobileTabs, centerTab }: { items: N
 
   return (
     <div className="min-h-screen">
+      <AccentSync />
       {/* Desktop */}
       <aside className="fixed inset-y-0 left-0 hidden w-64 border-r border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900 lg:block">{sidebar}</aside>
 

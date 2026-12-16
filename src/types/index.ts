@@ -7,6 +7,7 @@ export interface Profile {
   email: string;
   full_name: string;
   role: Role;
+  accent?: 'lime' | 'orange' | 'ice' | null;
 }
 
 export interface Category {

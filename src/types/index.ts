@@ -211,4 +211,6 @@ export interface Message {
   workout_id: string | null;
   read_at: string | null;
   created_at: string;
+  edited_at?: string | null;
+  deleted_at?: string | null;
 }

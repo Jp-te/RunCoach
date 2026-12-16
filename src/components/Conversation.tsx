@@ -1,10 +1,10 @@
 import { Fragment, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
-import { AlertCircle, ArrowDown, Check, CheckCheck, ClipboardList, Clock, Megaphone, SendHorizontal } from 'lucide-react';
+import { AlertCircle, ArrowDown, Ban, Check, CheckCheck, ClipboardList, Clock, Megaphone, MoreHorizontal, Pencil, SendHorizontal, Trash2, X } from 'lucide-react';
 import clsx from 'clsx';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { useAsync } from '../hooks/useAsync';
-import { listMessages, markRead, sendMessage } from '../services/communication';
+import { deleteMessage, editMessage, listMessages, markRead, sendMessage, subscribeConversation } from '../services/communication';
 import { errorMessage } from '../services/db';
 import type { Message, MessageKind } from '../types';
 import { ErrorBox, Spinner } from './ui/Misc';
@@ -79,6 +79,12 @@ export default function Conversation({ athleteId, professorId, isProfessor }: Pr
   const { data, loading, error, reload } = useAsync(() => listMessages(athleteId), [athleteId]);
   const [body, setBody] = useState('');
   const [kind, setKind] = useState<MessageKind>('orientacao');
+  const [typing, setTyping] = useState(false);
+  const [menu, setMenu] = useState<Message | null>(null);
+  const [editing, setEditing] = useState<Message | null>(null);
+  const chan = useRef<ReturnType<typeof subscribeConversation> | null>(null);
+  const typingTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const hideTyping = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [pending, setPending] = useState<Pending[]>([]);
   const [atBottom, setAtBottom] = useState(true);
   const [newBelow, setNewBelow] = useState(0);
@@ -103,6 +109,37 @@ export default function Conversation({ athleteId, professorId, isProfessor }: Pr
     };
   }, [athleteId, myId, reload]);
 
+  // tempo real: mensagens novas/editadas/apagadas e "digitando…"
+  useEffect(() => {
+    const c = subscribeConversation(
+      athleteId,
+      myId,
+      () => {
+        void reload();
+        markRead(athleteId, myId).catch(() => undefined);
+      },
+      (t) => {
+        setTyping(t);
+        clearTimeout(hideTyping.current);
+        if (t) hideTyping.current = setTimeout(() => setTyping(false), 5000);
+      }
+    );
+    chan.current = c;
+    return () => {
+      clearTimeout(hideTyping.current);
+      c.close();
+      chan.current = null;
+    };
+  }, [athleteId, myId, reload]);
+
+  function notifyTyping(text: string) {
+    setBody(text);
+    if (!text) return;
+    chan.current?.sendTyping(true);
+    clearTimeout(typingTimer.current);
+    typingTimer.current = setTimeout(() => chan.current?.sendTyping(false), 3000);
+  }
+
   const messages = [...(data ?? [])].reverse();
   // guarda de onde começam as mensagens novas (não lidas) para mostrar o divisor "Novas mensagens"
   if (firstUnread.current === undefined && data) {
@@ -124,6 +161,30 @@ export default function Conversation({ athleteId, professorId, isProfessor }: Pr
     prevLast.current = lastId;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lastId, pending.length, loading]);
+
+  const pressTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  function startPress(e: React.PointerEvent, m: Message) {
+    if (e.pointerType === 'mouse') return; // no computador: botão "…" ou clique direito
+    clearTimeout(pressTimer.current);
+    pressTimer.current = setTimeout(() => setMenu(m), 450);
+  }
+  const cancelPress = () => clearTimeout(pressTimer.current);
+
+  function startEdit(m: Message) {
+    setMenu(null);
+    setEditing(m);
+    setBody(m.body);
+    setTimeout(() => taRef.current?.focus(), 50);
+  }
+  async function doDelete(m: Message) {
+    setMenu(null);
+    try {
+      await deleteMessage(m.id);
+      await reload();
+    } catch (err) {
+      toast.error(errorMessage(err));
+    }
+  }
 
   function onScroll() {
     const el = scroller.current;
@@ -157,6 +218,17 @@ export default function Conversation({ athleteId, professorId, isProfessor }: Pr
     e?.preventDefault();
     const text = body.trim();
     if (!text) return;
+    if (editing) {
+      const target = editing;
+      setEditing(null);
+      setBody('');
+      if (text !== target.body)
+        editMessage(target.id, text)
+          .then(() => reload())
+          .catch((err) => toast.error(errorMessage(err)));
+      return;
+    }
+    chan.current?.sendTyping(false);
     const p: Pending = { id: `p-${Date.now()}`, body: text, kind: isProfessor ? kind : 'comentario', failed: false };
     setBody('');
     setPending((list) => [...list, p]);
@@ -177,7 +249,7 @@ export default function Conversation({ athleteId, professorId, isProfessor }: Pr
   const items = buildItems(messages);
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="relative flex h-full min-h-0 flex-col">
       <div ref={scroller} onScroll={onScroll} className="relative min-h-0 flex-1 space-y-1 overflow-y-auto px-3 py-3" aria-live="polite">
         {messages.length === 0 && (
           <p className="mx-auto max-w-xs py-12 text-center text-sm text-gray-500">
@@ -213,29 +285,47 @@ export default function Conversation({ athleteId, professorId, isProfessor }: Pr
               </Fragment>
             );
           const mine = m.sender_id === myId;
+          const deleted = Boolean(m.deleted_at);
+          const canAct = mine && !deleted;
           return (
             <Fragment key={it.key}>
             {divider}
-            <div className={clsx('flex', mine ? 'justify-end' : 'justify-start', it.first ? 'pt-2' : '')}>
+            <div className={clsx('group flex items-center gap-1', mine ? 'justify-end' : 'justify-start', it.first ? 'pt-2' : '')}>
+              {canAct && (
+                <button type="button" onClick={() => setMenu(m)} className="order-first rounded-full p-1 text-gray-400 opacity-0 transition-opacity hover:bg-gray-200 focus:opacity-100 group-hover:opacity-100 dark:hover:bg-gray-800" aria-label="Opções da mensagem">
+                  <MoreHorizontal size={16} />
+                </button>
+              )}
               <div
+                onPointerDown={canAct ? (e) => startPress(e, m) : undefined}
+                onPointerUp={cancelPress}
+                onPointerLeave={cancelPress}
+                onPointerCancel={cancelPress}
+                onContextMenu={canAct ? (e) => { e.preventDefault(); setMenu(m); } : undefined}
                 className={clsx(
-                  'max-w-[82%] px-3.5 py-2 text-[15px] leading-snug',
+                  'max-w-[82%] select-none px-3.5 py-2 text-[15px] leading-snug sm:select-text',
+                  deleted && 'italic opacity-70',
                   mine ? 'bg-brand-500 text-on-brand' : 'bg-white shadow-card dark:bg-gray-800',
                   mine ? (it.first ? 'rounded-[18px] rounded-br-md' : 'rounded-[18px]') : it.first ? 'rounded-[18px] rounded-bl-md' : 'rounded-[18px]'
                 )}
               >
-                {m.kind === 'aviso' && (
+                {!deleted && m.kind === 'aviso' && (
                   <p className={clsx('mb-0.5 flex items-center gap-1 text-[11px] font-bold uppercase tracking-wide', mine ? 'opacity-80' : 'text-amber-600 dark:text-amber-400')}>
                     <Megaphone size={12} aria-hidden /> Aviso
                   </p>
                 )}
-                {m.kind === 'orientacao' && (
+                {!deleted && m.kind === 'orientacao' && (
                   <p className={clsx('mb-0.5 text-[11px] font-bold uppercase tracking-wide', mine ? 'opacity-80' : 'text-brand-600 dark:text-brand-400')}>Orientação</p>
                 )}
-                <p className="whitespace-pre-line break-words">{linkify(m.body, mine)}</p>
+                {deleted ? (
+                  <p className="flex items-center gap-1.5 text-sm"><Ban size={14} aria-hidden /> Mensagem apagada</p>
+                ) : (
+                  <p className="whitespace-pre-line break-words">{linkify(m.body, mine)}</p>
+                )}
                 <p className={clsx('mt-0.5 flex items-center justify-end gap-1 text-[10px]', mine ? 'opacity-75' : 'text-gray-400')}>
+                  {m.edited_at && !deleted && <span>editada ·</span>}
                   {hhmm(m.created_at)}
-                  {mine && (m.read_at ? <CheckCheck size={12} aria-label="Lida" /> : <Check size={12} aria-label="Enviada" />)}
+                  {mine && !deleted && (m.read_at ? <CheckCheck size={12} aria-label="Lida" /> : <Check size={12} aria-label="Enviada" />)}
                 </p>
               </div>
             </div>
@@ -260,9 +350,32 @@ export default function Conversation({ athleteId, professorId, isProfessor }: Pr
             </div>
           </div>
         ))}
+        {typing && (
+          <div className="flex justify-start pt-1" aria-live="polite">
+            <div className="flex items-center gap-1 rounded-[18px] rounded-bl-md bg-white px-3.5 py-3 shadow-card dark:bg-gray-800" aria-label="digitando">
+              <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-gray-400 [animation-delay:-0.3s]" />
+              <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-gray-400 [animation-delay:-0.15s]" />
+              <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-gray-400" />
+            </div>
+          </div>
+        )}
         <div ref={endRef} />
       </div>
 
+      {menu && (
+        <div className="absolute inset-0 z-20 flex items-end bg-black/50" onClick={() => setMenu(null)} role="dialog" aria-label="Opções da mensagem">
+          <div className="w-full space-y-1 rounded-t-[24px] bg-white p-3 pb-4 dark:bg-gray-900" onClick={(e) => e.stopPropagation()}>
+            <p className="truncate px-3 pb-1 text-xs text-gray-500">{menu.body}</p>
+            <button type="button" onClick={() => startEdit(menu)} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left font-semibold hover:bg-gray-100 dark:hover:bg-gray-800">
+              <Pencil size={18} aria-hidden /> Editar
+            </button>
+            <button type="button" onClick={() => void doDelete(menu)} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left font-semibold text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/30">
+              <Trash2 size={18} aria-hidden /> Apagar para todos
+            </button>
+            <button type="button" onClick={() => setMenu(null)} className="w-full rounded-xl px-3 py-3 text-center text-sm font-semibold text-gray-500">Cancelar</button>
+          </div>
+        </div>
+      )}
       {newBelow > 0 && (
         <div className="pointer-events-none relative">
           <button
@@ -275,7 +388,14 @@ export default function Conversation({ athleteId, professorId, isProfessor }: Pr
         </div>
       )}
       <form onSubmit={submit} className="border-t border-gray-200 bg-white/60 px-3 pb-3 pt-2 dark:border-gray-800 dark:bg-gray-950/60">
-        {isProfessor && (
+        {editing && (
+          <div className="mb-2 flex items-center gap-2 rounded-xl bg-gray-100 px-3 py-2 text-xs dark:bg-gray-800">
+            <Pencil size={13} aria-hidden className="shrink-0 text-brand-600 dark:text-brand-400" />
+            <span className="min-w-0 flex-1 truncate"><b>Editando</b> · {editing.body}</span>
+            <button type="button" onClick={() => { setEditing(null); setBody(''); }} aria-label="Cancelar edição" className="rounded-full p-1 hover:bg-gray-200 dark:hover:bg-gray-700"><X size={14} /></button>
+          </div>
+        )}
+        {isProfessor && !editing && (
           <div className="mb-2 flex gap-1.5" role="radiogroup" aria-label="Tipo de mensagem">
             {KIND_PILLS.map((k) => (
               <button
@@ -294,7 +414,7 @@ export default function Conversation({ athleteId, professorId, isProfessor }: Pr
             ))}
           </div>
         )}
-        {!body && (
+        {!body && !editing && (
           <div className="mb-2 flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none]">
             {(isProfessor ? QUICK_PROFESSOR : QUICK_ATHLETE).map((q) => (
               <button key={q} type="button" onClick={() => { setBody(q); taRef.current?.focus(); }} className="shrink-0 rounded-full bg-gray-200/70 px-3 py-1 text-xs font-medium text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700">
@@ -310,7 +430,7 @@ export default function Conversation({ athleteId, professorId, isProfessor }: Pr
             rows={1}
             maxLength={4000}
             value={body}
-            onChange={(e) => setBody(e.target.value)}
+            onChange={(e) => notifyTyping(e.target.value)}
             onKeyDown={onKey}
             placeholder={isProfessor ? 'Escreva para o atleta…' : 'Escreva para o professor…'}
             aria-label="Mensagem"

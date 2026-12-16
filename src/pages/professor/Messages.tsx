@@ -86,7 +86,7 @@ export default function Messages() {
                       </span>
                       <span className="flex items-center justify-between gap-2">
                         <span className={clsx('truncate text-sm', unread > 0 ? 'text-gray-800 dark:text-gray-100' : 'text-gray-500')}>
-                          {last ? `${last.sender_id === myId ? 'Você: ' : ''}${last.body}` : 'Sem mensagens'}
+                          {last ? (last.deleted_at ? 'Mensagem apagada' : `${last.sender_id === myId ? 'Você: ' : ''}${last.body}`) : 'Sem mensagens'}
                         </span>
                         {unread > 0 && <span className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-brand-500 px-1.5 text-[11px] font-bold text-on-brand">{unread}</span>}
                       </span>

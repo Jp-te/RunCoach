@@ -31,6 +31,29 @@ export async function sendMessage(professorId: string, athleteId: string, sender
   );
 }
 
+/** Só quem enviou pode editar/apagar (o banco também garante isso). */
+export async function editMessage(id: string, body: string) {
+  unwrap(await supabase.from('messages').update({ body: body.trim() }).eq('id', id));
+}
+export async function deleteMessage(id: string) {
+  unwrap(await supabase.from('messages').update({ deleted_at: new Date().toISOString() }).eq('id', id));
+}
+
+/** Atualizações em tempo real da conversa + indicador "digitando…" (não grava nada no banco). */
+export function subscribeConversation(athleteId: string, myId: string, onChange: () => void, onTyping: (typing: boolean) => void) {
+  const channel = supabase.channel(`chat-${athleteId}`, { config: { broadcast: { self: false } } });
+  channel
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'messages', filter: `athlete_id=eq.${athleteId}` }, onChange)
+    .on('broadcast', { event: 'typing' }, (p) => {
+      if (p.payload?.from !== myId) onTyping(Boolean(p.payload?.typing));
+    })
+    .subscribe();
+  return {
+    sendTyping: (typing: boolean) => void channel.send({ type: 'broadcast', event: 'typing', payload: { from: myId, typing } }),
+    close: () => void supabase.removeChannel(channel),
+  };
+}
+
 /** Marca como lidas as mensagens recebidas (enviadas por outra pessoa). */
 export async function markRead(athleteId: string, myId: string) {
   unwrap(

@@ -8,6 +8,7 @@ import { errorMessage } from '../../services/db';
 import { SPORTS, workoutTypeLabel } from '../../utils/constants';
 import { isStrengthWorkout } from '../../utils/strength';
 import RunGuide from '../../components/RunGuide';
+import { speak, voice as voiceSvc } from '../../utils/voice';
 import RunPlan from '../../components/RunPlan';
 import { BIKE, FOOT, addPoint, avgPaceS, breakSegment, currentPaceS, initTrack, routeToSvg, toTrackData, type TrackState } from '../../utils/geo';
 import { addDays, formatDistance, formatDuration, formatPace, todayISO } from '../../utils/format';
@@ -29,14 +30,6 @@ const readSaved = (athleteId?: string): Saved | null => {
 const clearSaved = () => { try { localStorage.removeItem(KEY); } catch { /* ignora */ } };
 const GPS_SPORTS = SPORTS.filter((s) => s.gps);
 
-function speak(text: string) {
-  try {
-    if (!('speechSynthesis' in window)) return;
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'pt-BR';
-    window.speechSynthesis.speak(u);
-  } catch { /* sem voz disponível */ }
-}
 const spokenTime = (s: number) => {
   const m = Math.floor(s / 60), sec = Math.round(s % 60);
   return `${m} minuto${m === 1 ? '' : 's'} e ${sec} segundos`;
@@ -60,6 +53,14 @@ export default function Recorder() {
   const [track, setTrack] = useState<TrackState>(initTrack());
   const [gpsMsg, setGpsMsg] = useState('');
   const [, setTick] = useState(0);
+  const [, setVoicesTick] = useState(0);
+  useEffect(() => { // a lista de vozes carrega depois da tela
+    const synth = 'speechSynthesis' in window ? window.speechSynthesis : null;
+    if (!synth) return;
+    const h = () => setVoicesTick((n) => n + 1);
+    synth.addEventListener('voiceschanged', h);
+    return () => synth.removeEventListener('voiceschanged', h);
+  }, []);
   const [rpe, setRpe] = useState('');
   const [notes, setNotes] = useState('');
   const [busy, setBusy] = useState(false);
@@ -81,15 +82,29 @@ export default function Recorder() {
     return () => clearTimeout(id);
   }, [count]);
 
-  function checkGps() {
+  /** Aquece o GPS enquanto o atleta ainda está na tela inicial: o sinal já está travado quando ele toca em Iniciar. */
+  const stopWarm = useCallback(() => {
+    if (warmWatch.current != null) navigator.geolocation.clearWatch(warmWatch.current);
+    warmWatch.current = null;
+  }, []);
+  const startWarm = useCallback(() => {
     if (!('geolocation' in navigator)) { setGps({ state: 'error', msg: 'Este aparelho não tem GPS.' }); return; }
+    stopWarm();
     setGps({ state: 'checking' });
-    navigator.geolocation.getCurrentPosition(
-      (pos) => setGps({ state: pos.coords.accuracy <= 25 ? 'ok' : 'weak', acc: Math.round(pos.coords.accuracy) }),
-      (e) => setGps({ state: 'error', msg: e.code === e.PERMISSION_DENIED ? 'Permissão negada. Libere a localização no navegador.' : 'Não consegui achar sinal. Vá para um local aberto.' }),
-      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+    warmWatch.current = navigator.geolocation.watchPosition(
+      (pos) => {
+        warmLast.current = { pos, at: Date.now() };
+        setGps({ state: pos.coords.accuracy <= 20 ? 'ok' : 'weak', acc: Math.round(pos.coords.accuracy) });
+      },
+      (e) => setGps({ state: 'error', msg: e.code === e.PERMISSION_DENIED ? 'Permissão negada. Libere a localização nas configurações do navegador (e deixe a localização precisa ligada).' : 'Ainda sem sinal. Vá para um local aberto, longe de prédios e árvores.' }),
+      { enableHighAccuracy: true, timeout: 30000, maximumAge: 0 },
     );
-  }
+  }, [stopWarm]);
+  useEffect(() => {
+    if (phase !== 'idle') { stopWarm(); return; }
+    startWarm();
+    return stopWarm;
+  }, [phase, startWarm, stopWarm]);
   function holdStart() {
     if (holdTimer.current) return;
     setHold(0);
@@ -108,6 +123,13 @@ export default function Recorder() {
   }
 
   const stRef = useRef<TrackState>(track);
+  const phaseRef = useRef<Phase>(phase);
+  phaseRef.current = phase;
+  const waitStart = useRef(0);
+  const warmWatch = useRef<number | null>(null);
+  const warmLast = useRef<{ pos: GeolocationPosition; at: number } | null>(null);
+  const restartTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const startWatchRef = useRef<() => void>(() => undefined);
   const watchRef = useRef<number | null>(null);
   const lockRef = useRef<{ release: () => Promise<void> } | null>(null);
   const voiceRef = useRef(voice);
@@ -125,7 +147,10 @@ export default function Recorder() {
   const onPos = useCallback((pos: { timestamp: number; coords: { latitude: number; longitude: number; accuracy: number; altitude: number | null; speed?: number | null } }) => {
     if (Date.now() - pos.timestamp > 15000) return; // leitura antiga em cache: não é a posição atual
     const prev = stRef.current;
-    const next = addPoint(prev, { lat: pos.coords.latitude, lng: pos.coords.longitude, t: pos.timestamp, alt: pos.coords.altitude, acc: pos.coords.accuracy, speed: pos.coords.speed }, sportRef.current === 'ciclismo' ? BIKE : FOOT);
+    const base = sportRef.current === 'ciclismo' ? BIKE : FOOT;
+    // Esperou mais de 20 s pelo 1º ponto: aceita um sinal um pouco pior (até o limite geral) em vez de ficar parado.
+    const waited = prev.pts.length === 0 && waitStart.current > 0 && Date.now() - waitStart.current > 20000;
+    const next = addPoint(prev, { lat: pos.coords.latitude, lng: pos.coords.longitude, t: pos.timestamp, alt: pos.coords.altitude, acc: pos.coords.accuracy, speed: pos.coords.speed }, waited ? { ...base, startAccuracyM: base.maxAccuracyM } : base);
     if (prev.pts.length === 0 && next.pts.length === 1) { startedAt.current = Date.now(); pausedMs.current = 0; }
     stRef.current = next;
     setTrack(next);
@@ -152,9 +177,16 @@ export default function Recorder() {
   const startWatch = useCallback(() => {
     if (!('geolocation' in navigator)) { setGpsMsg('Este aparelho/navegador não tem GPS.'); return; }
     watchRef.current = navigator.geolocation.watchPosition(onPos, (e) => {
-      setGpsMsg(e.code === e.PERMISSION_DENIED ? 'Permissão de localização negada. Libere nas configurações do navegador.' : 'Sem sinal de GPS no momento.');
+      if (e.code === e.PERMISSION_DENIED) { setGpsMsg('Permissão de localização negada. Libere nas configurações do navegador.'); return; }
+      setGpsMsg('Sem sinal de GPS no momento. Tentando reconectar…');
+      // alguns navegadores deixam de entregar posições depois de um erro: religa o GPS sozinho
+      if (restartTimer.current) clearTimeout(restartTimer.current);
+      restartTimer.current = setTimeout(() => {
+        if (phaseRef.current === 'recording' && watchRef.current != null) { stopWatch(); startWatchRef.current(); }
+      }, 4000);
     }, { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 });
-  }, [onPos]);
+  }, [onPos, stopWatch]);
+  startWatchRef.current = startWatch;
 
   async function lock() {
     try {
@@ -166,7 +198,7 @@ export default function Recorder() {
 
   useEffect(() => {
     const id = setInterval(() => setTick((n) => n + 1), 1000);
-    return () => { clearInterval(id); stopWatch(); unlock(); };
+    return () => { clearInterval(id); stopWatch(); unlock(); if (restartTimer.current) clearTimeout(restartTimer.current); };
   }, [stopWatch]);
   useEffect(() => {
     if (phase !== 'recording' && phase !== 'paused') return;
@@ -210,7 +242,12 @@ export default function Recorder() {
     pausedMs.current = 0;
     lastSave.current = 0; lastSaveM.current = 0;
     setSaved(false); setRpe(''); setNotes(''); setGpsMsg('Aguardando sinal preciso (±20 m ou melhor). Fique em local aberto — o tempo só começa quando o GPS travar.');
+    waitStart.current = Date.now();
+    stopWarm();
     startWatch();
+    // o GPS já estava travado na tela inicial: aproveita a leitura recente como 1º ponto, sem esperar de novo
+    const w = warmLast.current;
+    if (w && Date.now() - w.at < 8000 && w.pos.coords.accuracy <= FOOT.startAccuracyM) onPos(w.pos);
     void lock();
     if (voice) speak('Atividade iniciada. Bom treino!');
     setPhase('recording');
@@ -348,11 +385,11 @@ export default function Recorder() {
                 <Satellite size={20} className={gps.state === 'checking' ? 'animate-pulse' : ''} />
               </span>
               <div>
-                <p className="font-bold">{gps.state === 'ok' ? 'GPS pronto' : gps.state === 'weak' ? 'Sinal fraco' : gps.state === 'checking' ? 'Procurando sinal...' : gps.state === 'error' ? 'GPS indisponível' : 'Sinal de GPS'}</p>
-                <p className="text-xs text-gray-500">{gps.state === 'ok' || gps.state === 'weak' ? `Precisão de ±${gps.acc} m${gps.state === 'weak' ? ' — vá para um local aberto' : ''}` : gps.msg ?? 'Confira antes de sair para correr.'}</p>
+                <p className="font-bold">{gps.state === 'ok' ? ((gps.acc ?? 99) <= FOOT.startAccuracyM ? 'GPS pronto' : 'GPS quase pronto') : gps.state === 'weak' ? 'Sinal fraco' : gps.state === 'checking' ? 'Procurando sinal...' : gps.state === 'error' ? 'GPS indisponível' : 'Sinal de GPS'}</p>
+                <p className="text-xs text-gray-500">{gps.state === 'ok' || gps.state === 'weak' ? `Precisão de ±${gps.acc} m${gps.state === 'weak' ? ((gps.acc ?? 0) > 100 ? ' — ligue a localização precisa do aparelho e vá para um local aberto' : ' — vá para um local aberto e aguarde') : (gps.acc ?? 99) > FOOT.startAccuracyM ? ' — aguarde mais um pouco para a gravação começar já' : ' — pode iniciar'}` : gps.msg ?? 'Procurando sinal. Fique em local aberto.'}</p>
               </div>
             </div>
-            <Button size="sm" variant="secondary" onClick={checkGps} disabled={gps.state === 'checking'}>{gps.state === 'idle' ? 'Verificar' : 'Testar de novo'}</Button>
+            <Button size="sm" variant="secondary" onClick={startWarm}>Procurar de novo</Button>
           </div>
 
           {planned.length > 0 && (
@@ -375,14 +412,21 @@ export default function Recorder() {
           <label className="flex cursor-pointer items-center justify-between gap-3 rounded-[14px] bg-gray-100 p-3.5 dark:bg-gray-900">
             <span><span className="block font-bold">Treinador por voz</span><span className="text-xs text-gray-500">Avisa o tempo e o ritmo a cada km</span></span>
             <span className={`relative h-7 w-12 shrink-0 rounded-full transition ${voice ? 'bg-brand-500' : 'bg-gray-300 dark:bg-gray-700'}`}>
-              <input type="checkbox" className="peer sr-only" checked={voice} onChange={(e) => setVoice(e.target.checked)} aria-label="Treinador por voz" />
+              <input type="checkbox" className="peer sr-only" checked={voice} onChange={(e) => { setVoice(e.target.checked); if (e.target.checked) { voiceSvc().unlock(); speak('Voz ligada.'); } }} aria-label="Treinador por voz" />
               <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-all ${voice ? 'left-[22px]' : 'left-0.5'}`} />
             </span>
           </label>
 
+          {voice && (
+            <div className="flex items-center justify-between gap-3 px-1 text-xs text-gray-500">
+              <span>{!voiceSvc().supported() ? 'Este navegador não fala: você receberá bipes e vibração.' : (voiceSvc().hasPortugueseVoice() || !voiceSvc().hasAnyVoice()) ? 'Aumente o volume do celular (não deixe no silencioso).' : 'Sem voz em português neste aparelho: pode falar com sotaque. Bipes e vibração avisam as trocas.'}</span>
+              <Button size="sm" variant="secondary" onClick={() => { voiceSvc().unlock(); speak('Teste de voz. Se você ouviu isto, está tudo certo.'); voiceSvc().cue(); }}>Testar voz</Button>
+            </div>
+          )}
+
           <p className="px-2 text-center text-xs text-gray-500">Mantenha a tela ligada e esta página aberta: o navegador pausa o GPS em segundo plano. Se a página fechar, a gravação fica salva e dá para recuperar.</p>
           <div className="sticky bottom-24 z-20 lg:bottom-4">
-            <button onClick={() => setCount(3)} aria-label={`Iniciar ${sp.label}`} className="flex h-14 w-full items-center justify-center gap-2 rounded-[14px] bg-brand-500 text-base font-bold tracking-[0.04em] text-on-brand shadow-xl transition active:scale-[0.98]">
+            <button onClick={() => { voiceSvc().unlock(); setCount(3); }} aria-label={`Iniciar ${sp.label}`} className="flex h-14 w-full items-center justify-center gap-2 rounded-[14px] bg-brand-500 text-base font-bold tracking-[0.04em] text-on-brand shadow-xl transition active:scale-[0.98]">
               <Play size={20} fill="currentColor" /> Iniciar {sp.label.split(' / ')[0].toLowerCase()}
             </button>
           </div>

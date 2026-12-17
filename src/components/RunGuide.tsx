@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, CheckCircle2 } from 'lucide-react';
 import type { WorkoutFields } from '../types';
+import { voice as voiceSvc } from '../utils/voice';
 import { ZONES, advanceGuide, buildGuide, linesOf, stepEmoji, tokenize, zoneOf, type GuideTrack, type SegKind } from '../utils/runtext';
 
 const BAR: Record<SegKind, string> = { run: '#FF9442', walk: '#34D399', fast: '#EF4444', rest: '#38BDF8' };
@@ -69,11 +70,24 @@ export default function RunGuide({ w, elapsedS, distanceM, recording, voice, spe
   const short = (x: (typeof segs)[number]) => (x.meters ? (x.meters >= 1000 ? `${String(x.meters / 1000).replace('.', ',')} km` : `${x.meters} m`) : `${Math.round(x.minutes * 10) / 10} min`);
   const segTitle = (x: (typeof segs)[number]) => (x.kind === 'fast' && x.rep ? `Tiro ${x.rep}/${x.reps}` : NAME[x.kind]);
 
+  const warned = useRef(-1);
   useEffect(() => {
     if (!guide || !voice || !recording || (elapsedS <= 0 && distanceM <= 0)) return;
-    if (idx === lastIdx.current) return;
-    lastIdx.current = idx;
-    speak(done ? 'Treino do dia concluído. Você pode finalizar ou continuar livre.' : `${segTitle(segs[idx])}. ${phrase(segs[idx])}.`);
+    if (idx !== lastIdx.current) {
+      lastIdx.current = idx;
+      warned.current = -1;
+      voiceSvc().cue(); // vibra e apita: avisa mesmo se a voz falhar ou o som estiver baixo
+      speak(done ? 'Treino do dia concluído. Você pode finalizar ou continuar livre.' : `${segTitle(segs[idx])}. ${phrase(segs[idx])}.`);
+      return;
+    }
+    // aviso antecipado da próxima etapa (uma vez por etapa)
+    if (seg && next && warned.current !== idx) {
+      const closing = seg.meters ? remainingM <= 50 && seg.meters > 150 : remainingS <= 10 && seg.minutes * 60 > 30;
+      if (closing) {
+        warned.current = idx;
+        speak(`Prepare-se: ${segTitle(next).toLowerCase()} em ${seg.meters ? '50 metros' : '10 segundos'}.`);
+      }
+    }
   });
 
   const zone = zoneOf(seg?.label) ?? zoneOf(w.main_part);

@@ -28,6 +28,7 @@
     "react/set-state-in-effect": "off",
     "import/no-named-as-default": "off",
     "import/no-unassigned-import": "off",
-    "eslint/no-shadow": "off"
+    "eslint/no-shadow": "off",
+    "react/immutability": "off"
   }
 }

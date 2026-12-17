@@ -40,7 +40,12 @@ export function registerServiceWorker() {
         };
         if (reg.waiting && navigator.serviceWorker.controller) {
           waitingWorker = reg.waiting;
-          notify();
+          // Versão nova já baixada na abertura do app: aplica sozinha, a não ser que haja
+          // uma gravação em andamento/rascunho de corrida (aí só mostra o aviso).
+          let gravando = false;
+          try { gravando = localStorage.getItem('runcoach-gravacao-v1') !== null; } catch { /* ignora */ }
+          if (gravando) notify();
+          else waitingWorker.postMessage({ type: 'SKIP_WAITING' });
         }
         reg.addEventListener('updatefound', () => track(reg.installing));
         setInterval(() => reg.update().catch(() => undefined), 60 * 60 * 1000);

@@ -105,7 +105,7 @@ export function parseSteps(text: string | null | undefined): { total: number; cy
   for (const p of parts) {
     const rep = p.match(/^(\d{1,2})\s*[x×]\s*\((.+)\)$/i);
     if (rep) {
-      const inner = rep[2].split(/[\/,;]/).map(seg);
+      const inner = rep[2].split(/[/,;]/).map(seg);
       if (inner.some((x) => !x)) return null;
       for (let i = 0; i < Number(rep[1]); i++) timeline.push(...(inner as RunSeg[]).map((x) => ({ ...x })));
     } else {

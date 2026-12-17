@@ -31,6 +31,10 @@ export function AuthCard({ title, subtitle, children }: { title: string; subtitl
           <Link to="/instalar" className="font-medium text-brand-600 dark:text-brand-400 hover:underline">
             Instalar o RunCoach no celular
           </Link>
+          <span className="mx-2 text-gray-400">·</span>
+          <Link to="/privacidade" className="font-medium text-brand-600 dark:text-brand-400 hover:underline">
+            Privacidade
+          </Link>
         </p>
       </div>
     </div>

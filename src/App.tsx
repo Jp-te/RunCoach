@@ -24,6 +24,7 @@ const TafExamPage = lazy(() => import('./pages/professor/TafExamPage'));
 const ProfessorMessages = lazy(() => import('./pages/professor/Messages'));
 const ProfessorSettings = lazy(() => import('./pages/professor/Settings'));
 const ReadyPlans = lazy(() => import('./pages/professor/ReadyPlans'));
+const Privacy = lazy(() => import('./pages/Privacy'));
 const Tools = lazy(() => import('./pages/Tools'));
 const ProfessorCalendar = lazy(() => import('./pages/professor/CalendarPage'));
 
@@ -45,6 +46,7 @@ export default function App() {
       <Routes>
         <Route path="/" element={<HomeRedirect />} />
         <Route path="/instalar" element={<Install />} />
+        <Route path="/privacidade" element={<Privacy />} />
         <Route path="/redefinir-senha" element={<ResetPassword />} />
         <Route element={<PublicOnly />}>
           <Route path="/login" element={<Login />} />

@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { z } from 'zod';
 import { useAuth } from '../../contexts/AuthContext';
@@ -42,7 +42,7 @@ export function AuthCard({ title, subtitle, children }: { title: string; subtitl
 }
 
 export default function Login() {
-  const { signIn, signUp, signInWithGoogle } = useAuth();
+  const { signIn, signUp } = useAuth();
   const [mode, setMode] = useState<'entrar' | 'primeiro'>('entrar');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -51,31 +51,6 @@ export default function Login() {
   const [formError, setFormError] = useState('');
   const [info, setInfo] = useState('');
   const [busy, setBusy] = useState(false);
-
-  // Volta do Google com erro (ex.: e-mail que o professor não cadastrou) -> mensagem amigável.
-  useEffect(() => {
-    const raw = `${window.location.search}&${window.location.hash.replace(/^#\/?[^?&]*[?&]?/, '')}`;
-    const q = new URLSearchParams(raw.replace(/^\?/, ''));
-    const desc = q.get('error_description') ?? '';
-    if (!q.get('error') && !desc) return;
-    setFormError(
-      /database error|não autorizado|nao autorizado|saving new user/i.test(desc)
-        ? 'Este e-mail não foi cadastrado pelo seu professor. Peça a ele para cadastrar o seu e-mail do Google e tente de novo.'
-        : 'Não foi possível entrar com o Google. Tente de novo ou use e-mail e senha.',
-    );
-    window.history.replaceState(null, '', window.location.pathname + '#/login');
-  }, []);
-
-  async function google() {
-    setFormError('');
-    setBusy(true);
-    try {
-      await signInWithGoogle();
-    } catch (err) {
-      setFormError(errorMessage(err));
-      setBusy(false);
-    }
-  }
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -144,27 +119,6 @@ export default function Login() {
           {mode === 'entrar' ? 'Entrar' : 'Criar minha conta'}
         </Button>
       </form>
-
-      <div className="my-4 flex items-center gap-3 text-xs text-gray-500">
-        <span className="h-px flex-1 bg-gray-200 dark:bg-gray-800" /> ou <span className="h-px flex-1 bg-gray-200 dark:bg-gray-800" />
-      </div>
-      <button
-        type="button"
-        onClick={() => void google()}
-        disabled={busy}
-        className="flex w-full items-center justify-center gap-3 rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm font-semibold text-gray-800 transition hover:bg-gray-50 disabled:opacity-60 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:hover:bg-gray-800"
-      >
-        <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
-          <path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z" />
-          <path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.1 5.5c4.3-4 6.7-9.8 6.7-16.9z" />
-          <path fill="#FBBC05" d="M10.5 28.7a14.5 14.5 0 0 1 0-9.4l-7.9-6.1a24 24 0 0 0 0 21.6l7.9-6.1z" />
-          <path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.1-5.5c-2 1.4-4.6 2.3-8.8 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z" />
-        </svg>
-        Continuar com o Google
-      </button>
-      {mode === 'primeiro' && (
-        <p className="mt-2 text-center text-xs text-gray-500">Use o e-mail do Google que o seu professor cadastrou.</p>
-      )}
 
       <div className="mt-4 flex flex-col gap-2 text-center text-sm">
         {mode === 'entrar' && (

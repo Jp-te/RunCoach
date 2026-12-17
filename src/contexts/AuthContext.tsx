@@ -10,7 +10,6 @@ interface AuthState {
   athlete: Athlete | null;
   loading: boolean;
   signIn: (email: string, password: string) => Promise<void>;
-  signInWithGoogle: () => Promise<void>;
   signUp: (email: string, password: string, fullName: string) => Promise<{ needsConfirmation: boolean }>;
   signOut: () => Promise<void>;
   sendPasswordReset: (email: string) => Promise<void>;
@@ -87,14 +86,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       loading,
       async signIn(email, password) {
         const { error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
-        if (error) throw new Error(authMessage(error.message));
-      },
-      async signInWithGoogle() {
-        // O cadastro continua controlado pelo professor: o gatilho do banco recusa e-mails não cadastrados.
-        const { error } = await supabase.auth.signInWithOAuth({
-          provider: 'google',
-          options: { redirectTo: appBaseUrl(), queryParams: { prompt: 'select_account' } },
-        });
         if (error) throw new Error(authMessage(error.message));
       },
       async signUp(email, password, fullName) {

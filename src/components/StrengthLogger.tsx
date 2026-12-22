@@ -7,6 +7,7 @@ import type { LogInput } from '../services/training';
 import { Button } from './ui/Button';
 import { EXERCISE_NAMES, bestEstimates, doneSets, formatRest, formatVolume, lastLoads, newRecords, parseLoadKg, seedEntries, volumeKg } from '../utils/strength';
 import { formatDuration } from '../utils/format';
+import { voice } from '../utils/voice';
 
 interface UiSet { reps: string; load: string; done: boolean }
 interface UiEntry { name: string; sets: UiSet[]; planned?: Exercise }
@@ -88,7 +89,7 @@ export default function StrengthLogger({ workoutId, title, planned, history, ini
   useEffect(() => {
     if (restEnd != null && now >= restEnd) {
       setRestEnd(null);
-      try { navigator.vibrate?.([250, 120, 250]); } catch { /* sem vibração */ }
+      voice().cue(); // vibra (Android) e apita (iPhone não vibra)
     }
   }, [now, restEnd]);
 
@@ -122,6 +123,7 @@ export default function StrengthLogger({ workoutId, title, planned, history, ini
     // série marcada sem carga/reps: usa o que foi sugerido (plano ou última carga)
     patchSet(ei, si, { done: becomingDone });
     if (becomingDone) {
+      voice().prime();
       const rest = entries[ei].planned?.rest_s ?? 60;
       if (rest > 0) { setRestTotal(rest); setRestEnd(Date.now() + rest * 1000); }
       try { navigator.vibrate?.(30); } catch { /* sem vibração */ }

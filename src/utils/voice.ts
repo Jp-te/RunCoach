@@ -12,6 +12,8 @@ export interface VoiceEnv {
   setTimer: (fn: () => void, ms: number) => unknown;
   clearTimer: (id: unknown) => void;
   beep: () => void;
+  /** Prepara o áudio dentro de um toque (iPhone só toca som se foi liberado por um toque). */
+  prime?: () => void;
   vibrate: (p: number[]) => void;
 }
 
@@ -73,6 +75,8 @@ export function createVoice(env: VoiceEnv) {
     },
     /** Aviso sem voz: vibra e apita. */
     cue() { env.vibrate([180, 80, 180]); env.beep(); },
+    /** Chamar dentro de um toque: deixa o apito pronto para tocar depois, sem toque do usuário. */
+    prime() { env.prime?.(); },
     /** Chamar dentro de um toque (iniciar, ligar a voz): libera a fala no iPhone/Android. */
     unlock() {
       try {
@@ -102,6 +106,14 @@ function browserEnv(): VoiceEnv {
     now: () => Date.now(),
     setTimer: (fn, ms) => setTimeout(fn, ms),
     clearTimer: (id) => clearTimeout(id as ReturnType<typeof setTimeout>),
+    prime: () => {
+      try {
+        const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+        if (!AC) return;
+        ctx ??= new AC();
+        if (ctx.state === 'suspended') void ctx.resume();
+      } catch { /* ignora */ }
+    },
     beep: () => {
       try {
         const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;

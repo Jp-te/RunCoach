@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, Copy, Pencil, Plus, Send, Trash2 } from 'lucide-react';
+import { ArrowLeft, Copy, Pencil, Plus, Send, Trash2, TrendingUp } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../contexts/ToastContext';
 import { useAsync } from '../../hooks/useAsync';
@@ -33,6 +33,7 @@ export default function SheetEditor() {
   const [editing, setEditing] = useState<{ item: SheetItem | null; day: number } | null>(null);
   const [deleting, setDeleting] = useState<SheetItem | null>(null);
   const [assigning, setAssigning] = useState(false);
+  const [progWeek, setProgWeek] = useState<number | null>(null);
   const [meta, setMeta] = useState<{ name: string; kind: string; description: string } | null>(null);
 
   if (loading && !data) return <Spinner />;
@@ -80,6 +81,7 @@ export default function SheetEditor() {
           <Section key={w} title={`Semana ${w + 1}`} className="mb-4" actions={
             <div className="flex gap-2">
               <Button size="sm" variant="secondary" disabled={wi.length === 0} onClick={async () => { try { const n = await duplicateSheetWeek(professorId, id, items, w); toast.success(`${n} treino(s) copiados para a semana ${w + 2}.`); await reload(); } catch (e) { toast.error(errorMessage(e)); } }}><Copy size={14} /> Copiar para semana {w + 2}</Button>
+              <Button size="sm" variant="secondary" disabled={wi.length === 0} onClick={() => setProgWeek(w)}><TrendingUp size={14} /> Progressão</Button>
               <Button size="sm" onClick={() => setEditing({ item: null, day: w * 7 })}><Plus size={14} /> Treino</Button>
             </div>
           }>
@@ -125,6 +127,12 @@ export default function SheetEditor() {
       <ConfirmDialog open={deleting !== null} title="Excluir treino" message={`Remover "${deleting?.name}" desta planilha?`} onClose={() => setDeleting(null)}
         onConfirm={async () => { try { await deleteSheetItem(deleting!.id); setDeleting(null); await reload(); } catch (e) { toast.error(errorMessage(e)); } }} />
 
+      <Modal open={progWeek !== null} title={`Criar semana ${(progWeek ?? 0) + 2} com progressão`} onClose={() => setProgWeek(null)}>
+        {progWeek !== null && <ProgressionModal onCancel={() => setProgWeek(null)} onApply={async (loadPct, setsDelta) => {
+          try { const n = await duplicateSheetWeek(professorId, id, items, progWeek, { loadPct, setsDelta }); toast.success(`${n} treino(s) criados na semana ${progWeek + 2}.`); setProgWeek(null); await reload(); } catch (e) { toast.error(errorMessage(e)); }
+        }} />}
+      </Modal>
+
       <Modal open={assigning} title="Atribuir planilha" onClose={() => setAssigning(false)}>
         {assigning && <AssignModal athletes={data.athletes} groups={data.groups} members={data.members} onCancel={() => setAssigning(false)}
           onAssign={async (ids, start) => {
@@ -152,6 +160,32 @@ function AssignModal({ athletes, groups, members, onAssign, onCancel }: {
       <div className="flex justify-end gap-2">
         <Button variant="secondary" onClick={onCancel}>Cancelar</Button>
         <Button loading={busy} disabled={ids.length === 0 || !start} onClick={async () => { setBusy(true); await onAssign(ids, start); setBusy(false); }}>Atribuir</Button>
+      </div>
+    </div>
+  );
+}
+
+function ProgressionModal({ onApply, onCancel }: { onApply: (loadPct: number, setsDelta: number) => Promise<void>; onCancel: () => void }) {
+  const [pct, setPct] = useState('5');
+  const [sets, setSets] = useState('0');
+  const [busy, setBusy] = useState(false);
+  const p = Number(pct.replace(',', '.')), d = Number(sets);
+  const ok = Number.isFinite(p) && p >= -90 && p <= 100 && Number.isInteger(d) && d >= -5 && d <= 5;
+  return (
+    <div className="space-y-4">
+      <p className="text-sm text-gray-500">Copia os treinos desta semana para a próxima, ajustando a carga e as séries dos exercícios de musculação. Treinos de corrida são copiados sem mudança.</p>
+      <div className="flex flex-wrap gap-2">
+        <Button size="sm" variant="secondary" onClick={() => { setPct('5'); setSets('0'); }}>Progressão: +5% de carga</Button>
+        <Button size="sm" variant="secondary" onClick={() => { setPct('-40'); setSets('-1'); }}>Semana de descarga: −40% e −1 série</Button>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Ajuste de carga (%)" hint="Use negativo para reduzir. Arredonda para 0,5 kg."><input className="input" inputMode="decimal" value={pct} onChange={(e) => setPct(e.target.value)} /></Field>
+        <Field label="Séries a mais ou a menos" hint="Ex.: 1 ou -1. Mínimo de 1 série."><input className="input" inputMode="numeric" value={sets} onChange={(e) => setSets(e.target.value)} /></Field>
+      </div>
+      <p className="text-xs text-gray-500">Exercícios sem carga numérica (peso do corpo) mantêm a carga. Você pode editar a semana criada depois.</p>
+      <div className="flex justify-end gap-2">
+        <Button variant="secondary" onClick={onCancel}>Cancelar</Button>
+        <Button loading={busy} disabled={!ok} onClick={async () => { setBusy(true); await onApply(p, d); setBusy(false); }}>Criar semana</Button>
       </div>
     </div>
   );

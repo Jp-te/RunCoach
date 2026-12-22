@@ -2,6 +2,7 @@ import { supabase } from '../integrations/supabase/client';
 import type { Sheet, SheetItem, Workout, WorkoutFields, WorkoutLog, WorkoutTemplate } from '../types';
 import { addDays } from '../utils/format';
 import { fetchAll, unwrap } from './db';
+import { progressExercises } from '../utils/strength';
 
 // ---------- treinos agendados ----------
 export const listWorkouts = (opts: { from?: string; to?: string; athleteId?: string } = {}) =>
@@ -132,12 +133,15 @@ export async function saveSheetItem(professorId: string, sheetId: string, dayOff
 export const deleteSheetItem = async (id: string) => void unwrap(await supabase.from('sheet_items').delete().eq('id', id));
 
 /** Copia os itens de uma semana da planilha (week = 0, 1, ...) para a semana seguinte. */
-export async function duplicateSheetWeek(professorId: string, sheetId: string, items: SheetItem[], week: number) {
+export async function duplicateSheetWeek(professorId: string, sheetId: string, items: SheetItem[], week: number, adjust?: { loadPct: number; setsDelta: number }) {
   const src = items.filter((i) => i.day_offset >= week * 7 && i.day_offset < week * 7 + 7);
   if (!src.length) throw new Error('Não há treinos nesta semana para copiar.');
   unwrap(
     await supabase.from('sheet_items').insert(
-      src.map(({ id: _id, sheet_id: _s, ...rest }) => ({ ...rest, professor_id: professorId, sheet_id: sheetId, day_offset: rest.day_offset + 7 }))
+      src.map(({ id: _id, sheet_id: _s, ...rest }) => ({
+        ...rest, professor_id: professorId, sheet_id: sheetId, day_offset: rest.day_offset + 7,
+        ...(adjust && rest.exercises ? { exercises: progressExercises(rest.exercises, adjust.loadPct, adjust.setsDelta) } : {}),
+      }))
     )
   );
   return src.length;

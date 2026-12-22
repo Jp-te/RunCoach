@@ -242,3 +242,19 @@ export function exerciseEmoji(name: string): string {
   if (/desenvolv|eleva[çc][aã]o lateral|eleva[çc][aã]o frontal|ombro|encolh/.test(n)) return '🙌';
   return '🏋️';
 }
+
+/** Ajusta a carga de texto ("40 kg", "42,5") em % e arredonda a 0,5 kg; "corporal"/vazio ficam como estão. */
+export function scaleLoad(load: string | null | undefined, pct: number): string | null {
+  if (!load) return load ?? null;
+  const kg = parseLoadKg(load);
+  if (kg == null) return load;
+  const next = Math.max(0, Math.round((kg * (1 + pct / 100)) * 2) / 2);
+  const txt = String(next).replace('.', ',');
+  return load.replace(/\d+(?:[.,]\d+)?/, txt);
+}
+
+/** Semana seguinte com progressão (ou descarga): carga em % e séries a mais/menos (mínimo 1 série). */
+export function progressExercises(list: Exercise[] | null | undefined, loadPct: number, setsDelta: number): Exercise[] | null {
+  if (!list) return null;
+  return list.map((e) => ({ ...e, load: scaleLoad(e.load, loadPct), sets: Math.min(20, Math.max(1, e.sets + setsDelta)) }));
+}

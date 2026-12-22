@@ -99,20 +99,50 @@ export default function MyWorkouts() {
 
       <Section title="Histórico de treinos realizados">
         {data.history.length === 0 ? <EmptyState title="Nenhum treino registrado ainda" /> : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[520px]">
-              <thead><tr className="border-b border-gray-200 dark:border-gray-800"><th className="th">Data</th><th className="th">Distância</th><th className="th">Tempo</th><th className="th">Ritmo</th><th className="th">Esforço</th><th className="th">Situação</th></tr></thead>
-              <tbody>
-                {data.history.slice(0, 60).map((l) => (
-                  <tr key={l.id} className="border-b border-gray-100 dark:border-gray-800/60">
-                    <td className="td">{formatDateBR(l.log_date)}</td><td className="td">{l.strength?.length ? `🏋️ ${doneSets(l.strength)} séries${volumeKg(l.strength) > 0 ? ` · ${formatVolume(volumeKg(l.strength))}` : ''}` : formatDistance(l.distance_m)}</td><td className="td">{formatDuration(l.time_s)}</td>
-                    <td className="td">{formatPace(l.avg_pace_s)}</td><td className="td">{l.rpe ? `${l.rpe}/10` : '—'}</td>
-                    <td className="td"><Badge tone={l.status === 'concluido' ? 'green' : l.status === 'parcial' ? 'yellow' : 'red'}>{logStatusLabel(l.status)}</Badge></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <>
+            {/* Celular: um cartão por treino (nada fica cortado) */}
+            <ul className="space-y-2.5 md:hidden">
+              {data.history.slice(0, 60).map((l) => {
+                const isStr = (l.strength?.length ?? 0) > 0;
+                const vol = volumeKg(l.strength);
+                const hasTime = l.time_s != null && l.time_s > 0 && l.time_s < 6 * 3600;
+                return (
+                  <li key={l.id} className="rounded-2xl border border-gray-200 p-3.5 dark:border-gray-800">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-semibold text-gray-600 dark:text-gray-300">{weekdayOf(l.log_date)}, {formatDateBR(l.log_date)}</span>
+                      <Badge tone={l.status === 'concluido' ? 'green' : l.status === 'parcial' ? 'yellow' : 'red'}>{logStatusLabel(l.status)}</Badge>
+                    </div>
+                    <p className="mt-1.5 font-display text-3xl leading-none">
+                      {isStr ? `🏋️ ${doneSets(l.strength)} séries` : formatDistance(l.distance_m)}
+                      {isStr && vol > 0 && <span className="ml-2 text-base font-sans font-semibold text-gray-500">{formatVolume(vol)}</span>}
+                    </p>
+                    <dl className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+                      {hasTime && <div><dt className="inline text-gray-500">Tempo </dt><dd className="inline font-semibold">{formatDuration(l.time_s)}</dd></div>}
+                      {!isStr && l.avg_pace_s ? <div><dt className="inline text-gray-500">Ritmo </dt><dd className="inline font-semibold">{formatPace(l.avg_pace_s)}</dd></div> : null}
+                      {l.rpe ? <div><dt className="inline text-gray-500">Esforço </dt><dd className="inline font-semibold">{l.rpe}/10</dd></div> : null}
+                    </dl>
+                  </li>
+                );
+              })}
+            </ul>
+            {/* Tela grande: tabela */}
+            <div className="hidden overflow-x-auto md:block">
+              <table className="w-full min-w-[520px]">
+                <thead><tr className="border-b border-gray-200 dark:border-gray-800"><th className="th">Data</th><th className="th">Distância</th><th className="th">Tempo</th><th className="th">Ritmo</th><th className="th">Esforço</th><th className="th">Situação</th></tr></thead>
+                <tbody>
+                  {data.history.slice(0, 60).map((l) => (
+                    <tr key={l.id} className="border-b border-gray-100 dark:border-gray-800/60">
+                      <td className="td">{formatDateBR(l.log_date)}</td>
+                      <td className="td">{l.strength?.length ? `🏋️ ${doneSets(l.strength)} séries${volumeKg(l.strength) > 0 ? ` · ${formatVolume(volumeKg(l.strength))}` : ''}` : formatDistance(l.distance_m)}</td>
+                      <td className="td">{l.time_s != null && l.time_s > 0 && l.time_s < 6 * 3600 ? formatDuration(l.time_s) : '—'}</td>
+                      <td className="td">{formatPace(l.avg_pace_s)}</td><td className="td">{l.rpe ? `${l.rpe}/10` : '—'}</td>
+                      <td className="td"><Badge tone={l.status === 'concluido' ? 'green' : l.status === 'parcial' ? 'yellow' : 'red'}>{logStatusLabel(l.status)}</Badge></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </Section>
 

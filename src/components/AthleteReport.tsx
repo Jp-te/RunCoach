@@ -182,8 +182,8 @@ export default function AthleteReport({ athleteId, athleteName }: { athleteId: s
             <p className="mb-3 text-xs text-gray-500">
               Atual: {formatDateBR(from)} a {formatDateBR(to)} • Anterior: {formatDateBR(calc.prev.from)} a {formatDateBR(calc.prev.to)}
             </p>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[480px]">
+            <div>
+              <table className="w-full [&_.td]:px-1.5 [&_.th]:px-1.5 [&_.th]:text-[10px] sm:[&_.td]:px-3 sm:[&_.th]:px-3 sm:[&_.th]:text-xs">
                 <thead>
                   <tr className="border-b border-gray-200 dark:border-gray-800">
                     <th className="th">Indicador</th><th className="th">Atual</th><th className="th">Anterior</th><th className="th">Variação</th>

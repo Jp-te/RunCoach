@@ -7,7 +7,7 @@ import { listLogs, listWorkouts } from '../services/training';
 import { listResults, personalBests } from '../services/results';
 import { listEnrollments, listExams, listGoals, listTafResults, listTests } from '../services/taf';
 import { errorMessage } from '../services/db';
-import { addDays, formatDateBR, formatDateShort, formatDuration, formatPace, todayISO } from '../utils/format';
+import { addDays, computePace, formatDateBR, formatDateShort, formatDuration, formatPace, todayISO } from '../utils/format';
 import { formatTafValue, meetsMin, remainingToGoal } from '../utils/taf';
 import { periodStats, previousPeriod, weeklySeries, type PeriodStats } from '../utils/report';
 import { exportReportPdf } from '../utils/pdf';
@@ -71,6 +71,12 @@ export default function AthleteReport({ athleteId, athleteName }: { athleteId: s
     .filter((r) => r.modality_id === timeModality && r.result_date >= from && r.result_date <= to)
     .sort((a, b) => a.result_date.localeCompare(b.result_date))
     .map((r) => ({ d: formatDateShort(r.result_date), t: r.time_s }));
+  const paceSeries = data.logs
+    .filter((l) => l.status !== 'nao_realizado' && l.log_date >= from && l.log_date <= to && (l.distance_m ?? 0) >= 1000)
+    .map((l) => ({ date: l.log_date, p: l.avg_pace_s ?? computePace(l.distance_m, l.time_s) }))
+    .filter((x): x is { date: string; p: number } => x.p != null && x.p > 0)
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .map((x) => ({ d: formatDateShort(x.date), p: x.p }));
   const pbs = personalBests(data.results);
   const runs = data.logs.filter((l) => l.status !== 'nao_realizado');
   const bestDist = runs.reduce((m, l) => Math.max(m, l.distance_m ?? 0), 0);
@@ -230,6 +236,13 @@ export default function AthleteReport({ athleteId, athleteName }: { athleteId: s
                 ))}
               </div>
             )}
+          </Section>
+
+          <Section title="Evolução do ritmo nos treinos">
+            <ChartBox title="Ritmo médio por treino gravado (menor é melhor)" empty={paceSeries.length === 0} emptyText="Grave ou registre treinos de corrida com 1 km ou mais para ver o ritmo aqui.">
+              <LineSeries data={paceSeries} xKey="d" series={[{ key: 'p', name: 'Ritmo' }]} formatY={formatPace} reversed />
+            </ChartBox>
+            <p className="mt-2 text-xs text-gray-500">Cada ponto é um treino. Treinos leves, tiros e longões têm ritmos diferentes, então a linha pode oscilar; compare treinos parecidos.</p>
           </Section>
 
           <Section title="Histórico de resultados">

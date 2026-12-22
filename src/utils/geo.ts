@@ -27,6 +27,12 @@ export interface TrackState {
   kf: { lat: number; lng: number; v: number; t: number } | null;
   /** última precisão aceita (m) */
   lastAcc: number | null;
+  /** última leitura com velocidade (Doppler) e metros percorridos (velocidade × tempo) desde o último ponto aceito */
+  spd?: { t: number; v: number } | null;
+  spdM?: number;
+  /** diagnóstico: leituras recebidas, e distância só por posição (sem a correção por velocidade) */
+  nraw?: number;
+  dPos?: number;
 }
 
 export interface TrackOptions {
@@ -53,10 +59,10 @@ export function haversine(a: Pick<GeoPoint, 'lat' | 'lng'>, b: Pick<GeoPoint, 'l
 }
 
 /** Após uma pausa: o próximo ponto não liga ao anterior (a distância parado/andando durante a pausa não conta). */
-export const breakSegment = (s: TrackState): TrackState => ({ ...s, last: null, kf: null });
+export const breakSegment = (s: TrackState): TrackState => ({ ...s, last: null, kf: null, spd: null, spdM: 0 });
 
 /** Ruído de processo do filtro (m/s): o quanto a posição pode mudar sozinha entre leituras. */
-const KF_Q = 1.5;
+const KF_Q = 2.5; // ~ velocidade de corrida: com valor menor o filtro "atrasa" e arredonda as curvas
 
 /** Suaviza a posição com filtro de Kalman: leituras de má precisão pesam menos; reduz o "serrilhado" que infla a distância. */
 function smooth(kf: TrackState['kf'], p: GeoPoint): { kf: NonNullable<TrackState['kf']>; pt: GeoPoint } {
@@ -71,7 +77,16 @@ function smooth(kf: TrackState['kf'], p: GeoPoint): { kf: NonNullable<TrackState
 }
 
 /** Adiciona um ponto (função pura: devolve novo estado). */
-export function addPoint(s: TrackState, raw: GeoPoint, o: TrackOptions = FOOT): TrackState {
+export function addPoint(s0: TrackState, raw: GeoPoint, o: TrackOptions = FOOT): TrackState {
+  // velocidade medida pelo GPS (Doppler) é bem mais precisa que a diferença entre posições: soma velocidade × tempo
+  // entre TODAS as leituras (inclusive as que o filtro de posição descarta) para recuperar curvas e zigue-zague
+  const validV = raw.speed != null && raw.speed >= 0 && raw.speed < o.maxSpeedMs;
+  let spdM = s0.spdM ?? 0;
+  if (validV && s0.spd) {
+    const dtR = (raw.t - s0.spd.t) / 1000;
+    if (dtR > 0 && dtR <= 6) spdM += ((s0.spd.v + raw.speed!) / 2) * dtR;
+  }
+  const s: TrackState = { ...s0, spd: validV ? { t: raw.t, v: raw.speed! } : null, spdM, nraw: (s0.nraw ?? 0) + 1 };
   if (raw.acc != null && raw.acc > o.maxAccuracyM) return { ...s, ignored: s.ignored + 1 };
   if (!s.last && !s.kf && raw.acc != null && raw.acc > o.startAccuracyM) return { ...s, ignored: s.ignored + 1 };
   const sm = smooth(s.kf, raw);
@@ -94,7 +109,12 @@ export function addPoint(s: TrackState, raw: GeoPoint, o: TrackOptions = FOOT): 
 
   const moving = raw.speed != null ? raw.speed >= o.stopSpeedMs : v >= o.stopSpeedMs;
   const next: TrackState = { ...s, ...accepted, pts: [...s.pts, p], last: p };
-  next.distance_m = s.distance_m + d;
+  // com velocidade do GPS: distância = velocidade × tempo (não infla com o tremor da posição nem corta curvas);
+  // a posição só serve de trava contra falha do Doppler (aceita de 0,6× a 1,5× o deslocamento em reta)
+  const inc = spdM > 0 ? Math.min(Math.max(spdM, d * 0.6), d * 1.5) : d;
+  next.spdM = 0;
+  next.dPos = (s.dPos ?? 0) + d;
+  next.distance_m = s.distance_m + inc;
   const dMoving = moving ? dt : 0;
   next.moving_s = s.moving_s + dMoving;
 
@@ -158,7 +178,7 @@ export function toTrackData(s: TrackState, pausedS = 0, maxPts = 1200): TrackDat
   }
   const last = pts[pts.length - 1];
   if (last && (pts.length - 1) % step !== 0) out.push([Math.round(last.lat * 1e5) / 1e5, Math.round(last.lng * 1e5) / 1e5, Math.round((last.t - t0) / 1000)]);
-  return { v: 1, pts: out, splits: s.splits, paused_s: Math.round(pausedS) || undefined };
+  return { v: 1, pts: out, splits: s.splits, paused_s: Math.round(pausedS) || undefined, dbg: { raw: s.nraw ?? 0, ign: s.ignored, pos_m: Math.round(s.dPos ?? 0), dist_m: Math.round(s.distance_m) } };
 }
 
 /** Converte a rota em pontos SVG (projeção simples, sem mapa de fundo). */

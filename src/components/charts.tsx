@@ -11,12 +11,12 @@ const axis = { stroke: '#9ca3af', fontSize: 12 };
 const grid = '#9ca3af33';
 const tooltipStyle = { borderRadius: 12, border: '1px solid #e5e7eb', fontSize: 13 };
 
-export function ChartBox({ title, children, empty }: { title: string; children: ReactNode; empty?: boolean }) {
+export function ChartBox({ title, children, empty, emptyText }: { title: string; children: ReactNode; empty?: boolean; emptyText?: string }) {
   return (
     <div>
       <h3 className="mb-2 text-sm font-semibold text-gray-700 dark:text-gray-300">{title}</h3>
       {empty ? (
-        <p className="flex h-40 items-center justify-center rounded-xl bg-gray-50 text-sm text-gray-500 dark:bg-gray-950">Sem dados no período.</p>
+        <p className="flex h-40 items-center justify-center rounded-xl bg-gray-50 px-4 text-center text-sm text-gray-500 dark:bg-gray-950">{emptyText ?? 'Sem dados no período.'}</p>
       ) : (
         <div className="h-56 w-full sm:h-64" role="img" aria-label={title}>
           {children}

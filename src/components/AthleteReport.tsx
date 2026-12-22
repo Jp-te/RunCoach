@@ -220,7 +220,7 @@ export default function AthleteReport({ athleteId, athleteName }: { athleteId: s
               </select>
             }
           >
-            <ChartBox title={timeModality ? `Tempos — ${modName(timeModality)} (menor é melhor)` : 'Tempos'} empty={timeSeries.length === 0}>
+            <ChartBox title={timeModality ? `Tempos — ${modName(timeModality)} (menor é melhor)` : 'Tempos'} empty={timeSeries.length === 0} emptyText="Este gráfico mostra os tempos de provas e testes registrados em Resultados (não os treinos gravados). Registre um resultado para ver a evolução aqui.">
               <LineSeries data={timeSeries} xKey="d" series={[{ key: 't', name: 'Tempo' }]} formatY={formatDuration} reversed />
             </ChartBox>
             {Object.keys(pbs).length > 0 && (

@@ -123,3 +123,11 @@ export function formatDateTimeBR(ts: string): string {
   const d = new Date(ts);
   return `${formatDateBR(toISO(d))} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
+
+/** Máscara de tempo para teclado numérico (iPhone não tem ":"): "1500" -> "15:00", "12345" -> "1:23:45". */
+export function maskTime(raw: string): string {
+  const d = raw.replace(/\D/g, '').slice(0, 6);
+  if (d.length <= 2) return d;
+  const ss = d.slice(-2), mm = d.slice(-4, -2), h = d.slice(0, -4);
+  return h ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
+}

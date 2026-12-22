@@ -3,7 +3,7 @@ import { Info } from 'lucide-react';
 import { PageHeader, Section } from '../components/ui/Misc';
 import { Field } from '../components/ui/Field';
 import { RACES, estimateMaxHr, formatClock, formatPaceS, hrZones, pacePerKm, paceZones, predictTime } from '../utils/predict';
-import { parseDuration } from '../utils/format';
+import { maskTime, parseDuration } from '../utils/format';
 
 /** Calculadoras para corredores — estimativas, não substituem avaliação profissional. */
 export default function Tools() {
@@ -37,8 +37,8 @@ export default function Tools() {
               {RACES.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
             </select>
           </Field>
-          <Field label="Tempo feito" hint="mm:ss ou h:mm:ss" error={time.trim() && t == null ? 'Formato inválido.' : undefined}>
-            <input className="input" value={time} onChange={(e) => setTime(e.target.value)} placeholder="25:00" inputMode="numeric" />
+          <Field label="Tempo feito" hint="Digite só os números: 1500 vira 15:00" error={time.trim() && t == null ? 'Formato inválido.' : undefined}>
+            <input className="input" value={time} onChange={(e) => setTime(maskTime(e.target.value))} placeholder="25:00" inputMode="numeric" />
           </Field>
         </div>
         {t != null && (

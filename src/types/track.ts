@@ -11,5 +11,5 @@ export interface TrackData {
   splits: TrackSplit[];
   paused_s?: number;
   /** diagnóstico do GPS: leituras, descartadas, distância só por posição e distância final */
-  dbg?: { raw: number; ign: number; pos_m: number; dist_m: number };
+  dbg?: { raw: number; ign: number; pos_m: number; dist_m: number; adj_m?: number };
 }

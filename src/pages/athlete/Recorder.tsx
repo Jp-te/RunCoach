@@ -63,6 +63,7 @@ export default function Recorder() {
   }, []);
   const [rpe, setRpe] = useState('');
   const [notes, setNotes] = useState('');
+  const [distAdj, setDistAdj] = useState('');
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
   const [recover, setRecover] = useState<Saved | null>(() => readSaved(athlete?.id));
@@ -298,17 +299,24 @@ export default function Recorder() {
     try {
       const s = stRef.current;
       const time = Math.round(s.moving_s);
+      // distância corrigida pelo atleta (percurso conhecido, pista, outro app): vale no lugar da medida pelo GPS
+      const adjKm = Number(distAdj.replace(',', '.'));
+      const adjusted = distAdj.trim() !== '' && Number.isFinite(adjKm) && adjKm > 0;
+      if (adjusted && (adjKm * 1000 < s.distance_m * 0.5 || adjKm * 1000 > s.distance_m * 2)) { toast.error('A distância informada difere muito da medida pelo GPS. Confira o valor.'); setBusy(false); return; }
+      const distFinal = adjusted ? Math.round(adjKm * 1000) : Math.round(s.distance_m);
+      const track = s.pts.length >= 2 ? toTrackData(s, pausedMs.current / 1000) : null;
+      if (track && adjusted) { track.splits = []; if (track.dbg) track.dbg.adj_m = distFinal; }
       await saveLog(athlete.professor_id, athlete.id, workoutRef.current || null, {
         log_date: todayISO(),
-        distance_m: Math.round(s.distance_m),
+        distance_m: distFinal,
         time_s: time || null,
-        avg_pace_s: avgPaceS(s) != null ? Math.round(avgPaceS(s)!) : null,
+        avg_pace_s: time && distFinal >= 50 ? Math.round(time / (distFinal / 1000)) : null,
         rpe: rpe ? Number(rpe) : null,
         notes: notes.trim() || null,
         status: 'concluido',
         sport,
         source: 'gps',
-        track: s.pts.length >= 2 ? toTrackData(s, pausedMs.current / 1000) : null,
+        track,
         elevation_gain_m: Math.round(s.gain_m),
       });
       setSaved(true);
@@ -538,6 +546,9 @@ export default function Recorder() {
                   ))}
                 </div>
               </div>
+              <Field label="Distância real em km (opcional)" hint={`O GPS mediu ${(stRef.current.distance_m / 1000).toFixed(2).replace('.', ',')} km. Se você sabe o percurso exato (pista, trajeto conhecido ou outro app), informe aqui para corrigir.`}>
+                <input className="input" inputMode="decimal" value={distAdj} onChange={(e) => setDistAdj(e.target.value.replace(/[^\d.,]/g, ''))} placeholder="ex.: 3,09" />
+              </Field>
               <Field label="Observações (opcional)"><input className="input" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Como se sentiu, clima, percurso..." /></Field>
               <div className="flex flex-col gap-2 sm:flex-row">
                 <Button className="flex-1" loading={busy} onClick={save}><CheckCircle2 size={18} /> Salvar atividade</Button>

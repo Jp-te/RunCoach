@@ -78,6 +78,7 @@ export const MODALITY_KINDS: { value: string; label: string }[] = [
   { value: 'fundo', label: 'Fundo' },
   { value: 'rua', label: 'Corrida de rua / longa distância' },
   { value: 'geral', label: 'Preparação física geral' },
+  { value: 'taf', label: 'TAF (teste de aptidão física)' },
   { value: 'outra', label: 'Outra' },
 ];
 

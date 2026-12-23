@@ -9,7 +9,7 @@ import { deleteAthlete, listAthletes, listCategories, listModalities, listNotes,
 import { errorMessage } from '../../services/db';
 import { EXPERIENCE, experienceLabel } from '../../utils/constants';
 import { ageFrom, todayISO } from '../../utils/format';
-import type { Athlete, Category, Modality } from '../../types';
+import type { Athlete, Modality } from '../../types';
 import { Button } from '../../components/ui/Button';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { Field } from '../../components/ui/Field';
@@ -115,7 +115,6 @@ export default function Athletes() {
             key={editing === 'new' ? 'new' : editing.id}
             athlete={editing === 'new' ? null : editing}
             initialNotes={editing === 'new' ? '' : data.notes[editing.id] ?? ''}
-            categories={data.categories}
             modalities={data.modalities}
             onCancel={() => setEditing(null)}
             onSave={async (input, notes) => {
@@ -153,15 +152,15 @@ export default function Athletes() {
 }
 
 function AthleteForm({
-  athlete, initialNotes, categories, modalities, onSave, onCancel,
-}: { athlete: Athlete | null; initialNotes: string; categories: Category[]; modalities: Modality[]; onSave: (i: AthleteInput, notes: string) => Promise<void>; onCancel: () => void }) {
+  athlete, initialNotes, modalities, onSave, onCancel,
+}: { athlete: Athlete | null; initialNotes: string; modalities: Modality[]; onSave: (i: AthleteInput, notes: string) => Promise<void>; onCancel: () => void }) {
   const [name, setName] = useState(athlete?.full_name ?? '');
   const [email, setEmail] = useState(athlete?.email ?? '');
   const [birth, setBirth] = useState(athlete?.birth_date ?? '');
   const [phone, setPhone] = useState(athlete?.phone ?? '');
   const [start, setStart] = useState(athlete?.start_date ?? todayISO());
   const [mods, setMods] = useState<string[]>(athlete?.modalities ?? []);
-  const [categoryId, setCategoryId] = useState(athlete?.category_id ?? '');
+  const categoryId = athlete?.category_id ?? ''; // o campo saiu do formulário; mantém a categoria já existente
   const [goals, setGoals] = useState(athlete?.goals ?? '');
   const [level, setLevel] = useState(athlete?.experience_level ?? '');
   const [notes, setNotes] = useState(initialNotes);
@@ -197,14 +196,8 @@ function AthleteForm({
           <input className="input" type="email" value={email} disabled={emailLocked} onChange={(e) => setEmail(e.target.value)} />
         </Field>
         <Field label="Telefone (opcional)" error={errors.phone}><input className="input" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} /></Field>
-        <Field label="Data de nascimento" error={errors.birth}><input className="input" type="date" value={birth} onChange={(e) => setBirth(e.target.value)} /></Field>
-        <Field label="Início na assessoria"><input className="input" type="date" value={start} onChange={(e) => setStart(e.target.value)} /></Field>
-        <Field label="Categoria">
-          <select className="input" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
-            <option value="">— sem categoria —</option>
-            {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
-        </Field>
+        <Field label="Data de nascimento" error={errors.birth}><input className="input w-full min-w-0" type="date" value={birth} onChange={(e) => setBirth(e.target.value)} /></Field>
+        <Field label="Início na assessoria"><input className="input w-full min-w-0" type="date" value={start} onChange={(e) => setStart(e.target.value)} /></Field>
         <Field label="Nível de experiência">
           <select className="input" value={level} onChange={(e) => setLevel(e.target.value as typeof level)}>
             <option value="">— não informado —</option>

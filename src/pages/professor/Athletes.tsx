@@ -32,16 +32,16 @@ export default function Athletes() {
   }, []);
   const [q, setQ] = useState('');
   const [status, setStatus] = useState('');
-  const [cat, setCat] = useState('');
+  const [mod, setMod] = useState('');
   const [editing, setEditing] = useState<Athlete | 'new' | null>(null);
   const [deleting, setDeleting] = useState<Athlete | null>(null);
 
   const filtered = useMemo(() => {
     const t = q.trim().toLowerCase();
     return (data?.athletes ?? []).filter(
-      (a) => (!t || a.full_name.toLowerCase().includes(t) || a.email.includes(t)) && (!status || a.status === status) && (!cat || a.category_id === cat)
+      (a) => (!t || a.full_name.toLowerCase().includes(t) || a.email.includes(t)) && (!status || a.status === status) && (!mod || (a.modalities ?? []).includes(mod))
     );
-  }, [data, q, status, cat]);
+  }, [data, q, status, mod]);
 
   if (loading && !data) return <Spinner />;
   if (error) return <ErrorBox message={error} onRetry={reload} />;
@@ -65,9 +65,9 @@ export default function Athletes() {
         <select className="input w-[calc(50%-0.3rem)] sm:w-40" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Situação">
           <option value="">Todos</option><option value="ativo">Ativos</option><option value="inativo">Inativos</option>
         </select>
-        <select className="input w-[calc(50%-0.3rem)] sm:w-48" value={cat} onChange={(e) => setCat(e.target.value)} aria-label="Categoria">
-          <option value="">Categorias</option>
-          {data.categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+        <select className="input w-[calc(50%-0.3rem)] sm:w-48" value={mod} onChange={(e) => setMod(e.target.value)} aria-label="Modalidade">
+          <option value="">Modalidades</option>
+          {data.modalities.map((m) => <option key={m.id} value={m.name}>{m.name}</option>)}
         </select>
       </div>
 

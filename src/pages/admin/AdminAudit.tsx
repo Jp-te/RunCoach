@@ -6,6 +6,14 @@ import { loadPanel } from './shared';
 
 const ACTIONS: Record<string, string> = {
   ler_conversa: 'Leu uma conversa',
+  transferir_aluno: 'Trocou o professor de um aluno',
+  adicionar_professor: 'Autorizou um professor',
+  adicionar_aluno: 'Cadastrou um aluno',
+  desativar_aluno: 'Desativou um aluno',
+  reativar_aluno: 'Reativou um aluno',
+  bloquear_professor: 'Bloqueou um professor',
+  liberar_professor: 'Liberou um professor',
+  excluir_aluno: 'Excluiu um aluno definitivamente',
 };
 
 export default function AdminAudit() {
@@ -18,10 +26,14 @@ export default function AdminAudit() {
   if (!data) return null;
 
   const who = (id: string) => data.panel.profiles.find((p) => p.id === id)?.full_name || 'Admin';
-  const target = (type: string | null, id: string | null) => {
-    if (!id) return '—';
-    if (type === 'athlete') return data.panel.athletes.find((a) => a.id === id)?.full_name ?? 'Aluno removido';
-    return id.slice(0, 8);
+  const target = (e: { target_type: string | null; target_id: string | null; details: Record<string, unknown> }) => {
+    const d = e.details ?? {};
+    const live = e.target_id
+      ? e.target_type === 'athlete'
+        ? data.panel.athletes.find((a) => a.id === e.target_id)?.full_name
+        : data.panel.profiles.find((p) => p.id === e.target_id)?.email
+      : undefined;
+    return live ?? (typeof d.aluno === 'string' ? d.aluno : typeof d.email === 'string' ? d.email : '—');
   };
 
   return (
@@ -40,7 +52,7 @@ export default function AdminAudit() {
                     <td className="td">{formatDateTimeBR(e.created_at)}</td>
                     <td className="td">{who(e.admin_id)}</td>
                     <td className="td">{ACTIONS[e.action] ?? e.action}</td>
-                    <td className="td">{target(e.target_type, e.target_id)}</td>
+                    <td className="td">{target(e)}</td>
                   </tr>
                 ))}
               </tbody>

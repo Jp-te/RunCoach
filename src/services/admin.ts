@@ -87,3 +87,29 @@ export function countByAthlete(logs: AdminLog[], fromISO: string): Map<string, n
   for (const l of logs) if (l.log_date >= fromISO) m.set(l.athlete_id, (m.get(l.athlete_id) ?? 0) + 1);
   return m;
 }
+
+export interface UserStatus { user_id: string; last_sign_in_at: string | null; blocked: boolean; confirmed: boolean }
+export interface TransferSummary { treinos: number; registros: number; resultados: number; mensagens: number; eventos: number; anotacoes: number; planos: number; grupos_removidos: number }
+
+export async function listUserStatus(): Promise<Map<string, UserStatus>> {
+  const rows = unwrap<UserStatus[]>(await supabase.rpc('admin_user_status'));
+  return new Map(rows.map((r) => [r.user_id, r]));
+}
+export async function transferAthlete(athleteId: string, newProfessorId: string): Promise<TransferSummary> {
+  return unwrap<TransferSummary>(await supabase.rpc('admin_transfer_athlete', { p_athlete_id: athleteId, p_new_professor: newProfessorId }));
+}
+export async function addProfessor(email: string): Promise<void> {
+  unwrap(await supabase.rpc('admin_add_professor', { p_email: email }));
+}
+export async function addAthlete(professorId: string, name: string, email: string): Promise<void> {
+  unwrap(await supabase.rpc('admin_add_athlete', { p_professor: professorId, p_name: name, p_email: email }));
+}
+export async function setAthleteStatus(athleteId: string, status: 'ativo' | 'inativo'): Promise<void> {
+  unwrap(await supabase.rpc('admin_set_athlete_status', { p_athlete_id: athleteId, p_status: status }));
+}
+export async function setProfessorBlocked(professorId: string, blocked: boolean): Promise<void> {
+  unwrap(await supabase.rpc('admin_set_professor_blocked', { p_professor: professorId, p_blocked: blocked }));
+}
+export async function deleteAthlete(athleteId: string, confirmName: string): Promise<void> {
+  unwrap(await supabase.rpc('admin_delete_athlete', { p_athlete_id: athleteId, p_confirm_name: confirmName }));
+}

@@ -5,6 +5,7 @@ import { HomeRedirect, PublicOnly, RequireRole } from './components/RouteGuards'
 import { Spinner } from './components/ui/Misc';
 import ProfessorLayout from './layouts/ProfessorLayout';
 import AthleteLayout from './layouts/AthleteLayout';
+import AdminLayout from './layouts/AdminLayout';
 import ConfigMissing from './pages/ConfigMissing';
 import Login from './pages/auth/Login';
 import ForgotPassword from './pages/auth/ForgotPassword';
@@ -27,6 +28,11 @@ const ReadyPlans = lazy(() => import('./pages/professor/ReadyPlans'));
 const Privacy = lazy(() => import('./pages/Privacy'));
 const Tools = lazy(() => import('./pages/Tools'));
 const ProfessorCalendar = lazy(() => import('./pages/professor/CalendarPage'));
+
+const AdminHome = lazy(() => import('./pages/admin/AdminHome'));
+const AdminProfessors = lazy(() => import('./pages/admin/AdminProfessors'));
+const AdminAthletes = lazy(() => import('./pages/admin/AdminAthletes'));
+const AdminAudit = lazy(() => import('./pages/admin/AdminAudit'));
 
 const Today = lazy(() => import('./pages/athlete/Today'));
 const MyWorkouts = lazy(() => import('./pages/athlete/MyWorkouts'));
@@ -70,6 +76,15 @@ export default function App() {
             <Route path="taf/:id" element={<TafExamPage />} />
             <Route path="mensagens" element={<ProfessorMessages />} />
             <Route path="configuracoes" element={<ProfessorSettings />} />
+          </Route>
+        </Route>
+
+        <Route element={<RequireRole role="admin" />}>
+          <Route path="/admin" element={<AdminLayout />}>
+            <Route index element={<AdminHome />} />
+            <Route path="professores" element={<AdminProfessors />} />
+            <Route path="alunos" element={<AdminAthletes />} />
+            <Route path="auditoria" element={<AdminAudit />} />
           </Route>
         </Route>
 

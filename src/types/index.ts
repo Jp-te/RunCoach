@@ -1,4 +1,4 @@
-export type Role = 'professor' | 'atleta';
+export type Role = 'professor' | 'atleta' | 'admin';
 export type Experience = 'iniciante' | 'intermediario' | 'avancado';
 export type Intensity = 'muito_leve' | 'leve' | 'moderada' | 'forte' | 'maxima';
 

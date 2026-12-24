@@ -4,7 +4,7 @@ import type { Role } from '../types';
 import { Spinner } from './ui/Misc';
 import { Button } from './ui/Button';
 
-export const homeFor = (role: Role) => (role === 'professor' ? '/professor' : '/atleta');
+export const homeFor = (role: Role) => (role === 'admin' ? '/admin' : role === 'professor' ? '/professor' : '/atleta');
 
 /** Exige login e papel. A proteção real está no RLS; aqui é só navegação. */
 export function RequireRole({ role }: { role: Role }) {

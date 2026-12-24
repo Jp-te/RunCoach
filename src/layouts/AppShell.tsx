@@ -31,7 +31,7 @@ export function Logo({ light }: { light?: boolean }) {
   );
 }
 
-export function AppShell({ items, roleLabel, mobileTabs, centerTab }: { items: NavItem[]; roleLabel: string; mobileTabs?: string[]; centerTab?: string }) {
+export function AppShell({ items, roleLabel, mobileTabs, centerTab, wide }: { items: NavItem[]; roleLabel: string; mobileTabs?: string[]; centerTab?: string; wide?: boolean }) {
   const { profile, signOut, session } = useAuth();
   const { theme, toggle } = useTheme();
   const { updateAvailable, applyUpdate } = usePWA();
@@ -165,7 +165,7 @@ export function AppShell({ items, roleLabel, mobileTabs, centerTab }: { items: N
       )}
 
       <main className={clsx('px-4 py-5 sm:px-6 lg:pl-72 lg:pr-8 lg:py-8', tabs.length > 0 && 'pb-32 lg:pb-8')}>
-        <div className="mx-auto max-w-6xl">
+        <div className={clsx('mx-auto', wide ? 'max-w-[1500px]' : 'max-w-6xl')}>
           <Outlet />
         </div>
       </main>

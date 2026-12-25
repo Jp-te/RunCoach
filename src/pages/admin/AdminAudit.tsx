@@ -13,6 +13,7 @@ const ACTIONS: Record<string, string> = {
   reativar_aluno: 'Reativou um aluno',
   bloquear_professor: 'Bloqueou um professor',
   liberar_professor: 'Liberou um professor',
+  ver_como_professor: 'Abriu o app como um professor (somente leitura)',
   excluir_aluno: 'Excluiu um aluno definitivamente',
 };
 

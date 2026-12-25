@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '../integrations/supabase/client';
 import type { Athlete, Profile } from '../types';
+import { getViewAs } from '../utils/viewAs';
 
 interface AuthState {
   session: Session | null;
@@ -81,7 +82,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value = useMemo<AuthState>(
     () => ({
       session,
-      profile,
+      // "Ver como professor": só vale para quem é admin de verdade; a tela passa a se comportar como a do professor escolhido.
+      profile: (() => {
+        const v = profile?.role === 'admin' ? getViewAs() : null;
+        return profile && v ? { ...profile, id: v.id, email: v.email, full_name: v.name, role: 'professor' as const } : profile;
+      })(),
       athlete,
       loading,
       async signIn(email, password) {

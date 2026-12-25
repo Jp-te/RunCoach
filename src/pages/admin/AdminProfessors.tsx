@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Plus, Power } from 'lucide-react';
+import { Eye, Plus, Power } from 'lucide-react';
 import { useAsync } from '../../hooks/useAsync';
 import { countByAthlete, lastLogByAthlete, listUserStatus, setProfessorBlocked, type AdminProfile } from '../../services/admin';
 import { useToast } from '../../contexts/ToastContext';
@@ -9,6 +9,8 @@ import { Button } from '../../components/ui/Button';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { Badge } from '../../components/ui/Misc';
 import { NewProfessorDialog } from './AdminDialogs';
+import { enterViewAs } from '../../utils/viewAs';
+import { supabase } from '../../integrations/supabase/client';
 import { formatDateBR } from '../../utils/format';
 import { EmptyState, ErrorBox, PageHeader, Section, Spinner } from '../../components/ui/Misc';
 import { fromToday, loadPanel } from './shared';
@@ -18,6 +20,12 @@ export default function AdminProfessors() {
   const { data: all, loading, error, reload } = useAsync(async () => ({ panel: await loadPanel(), status: await listUserStatus().catch(() => new Map()) }), []);
   const [dlg, setDlg] = useState<null | 'new' | AdminProfile>(null);
   const data = all?.panel;
+  const viewAsProfessor = async (p: AdminProfile) => {
+    // Entrar na visão fica registrado na auditoria antes de abrir.
+    const { error: logErr } = await supabase.rpc('log_admin_action', { p_action: 'ver_como_professor', p_target_type: 'professor', p_target_id: p.id, p_details: { email: p.email } });
+    if (logErr) { toast.error(errorMessage(logErr)); return; }
+    enterViewAs({ id: p.id, name: p.full_name, email: p.email });
+  };
   if (loading && !data) return <Spinner />;
   if (error) return <ErrorBox message={error} onRetry={reload} />;
   if (!data || !all) return null;
@@ -58,7 +66,7 @@ export default function AdminProfessors() {
                     <td className="td">{trainings}</td>
                     <td className="td">{formatDateBR(lastDate)}</td>
                     <td className="td">{formatDateBR(all.status.get(p.id)?.last_sign_in_at)} {all.status.get(p.id)?.blocked && <Badge tone="red">bloqueado</Badge>}</td>
-                    <td className="td"><div className="flex justify-end gap-1.5"><Link className="btn btn-secondary btn-sm" to={`/admin/alunos?prof=${p.id}`}>Ver alunos</Link><Button variant="secondary" size="sm" onClick={() => setDlg(p)} aria-label={all.status.get(p.id)?.blocked ? `Liberar ${p.full_name}` : `Bloquear ${p.full_name}`}><Power size={14} /></Button></div></td>
+                    <td className="td"><div className="flex justify-end gap-1.5"><Button variant="secondary" size="sm" onClick={() => void viewAsProfessor(p)} aria-label={`Ver como ${p.full_name || p.email}`}><Eye size={14} /> Ver como</Button><Link className="btn btn-secondary btn-sm" to={`/admin/alunos?prof=${p.id}`}>Ver alunos</Link><Button variant="secondary" size="sm" onClick={() => setDlg(p)} aria-label={all.status.get(p.id)?.blocked ? `Liberar ${p.full_name}` : `Bloquear ${p.full_name}`}><Power size={14} /></Button></div></td>
                   </tr>
                 ))}
               </tbody>

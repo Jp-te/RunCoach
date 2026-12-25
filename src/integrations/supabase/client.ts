@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { viewAwareFetch } from '../../utils/viewAs';
 
 const url = import.meta.env.VITE_SUPABASE_URL;
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -15,4 +16,5 @@ export const supabase = createClient(url || 'http://localhost:54321', key || 'se
     autoRefreshToken: true,
     detectSessionInUrl: true,
   },
+  global: { fetch: viewAwareFetch },
 });

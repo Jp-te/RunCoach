@@ -7,6 +7,7 @@ import { useTheme } from '../contexts/ThemeContext';
 import AccentSync from '../components/AccentSync';
 import { usePWA } from '../hooks/usePWA';
 import { unreadCount } from '../services/communication';
+import { exitViewAs, getViewAs } from '../utils/viewAs';
 
 export interface NavItem {
   to: string;
@@ -116,11 +117,18 @@ export function AppShell({ items, roleLabel, mobileTabs, centerTab, wide }: { it
   const tabs = mobileTabs ? mobileTabs.map((p) => items.find((i) => i.to === p)).filter((i): i is NavItem => !!i) : [];
   const center = centerTab ? items.find((i) => i.to === centerTab) : undefined;
 
+  const viewAs = getViewAs();
   return (
-    <div className="min-h-screen">
+    <div className={clsx('min-h-screen', viewAs && 'pt-10')}>
       <AccentSync />
+      {viewAs && (
+        <div className="fixed inset-x-0 top-0 z-[70] flex h-10 items-center justify-center gap-3 bg-yellow-400 px-3 text-sm font-semibold text-gray-900" role="status">
+          <span className="truncate">Vendo como {viewAs.name || viewAs.email} · somente leitura</span>
+          <button onClick={exitViewAs} className="shrink-0 rounded-lg bg-gray-900 px-3 py-1 text-xs font-bold text-white">Sair da visão</button>
+        </div>
+      )}
       {/* Desktop */}
-      <aside className="fixed inset-y-0 left-0 hidden w-64 border-r border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900 lg:block">{sidebar}</aside>
+      <aside className={clsx('fixed bottom-0 left-0 hidden w-64 border-r border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900 lg:block', viewAs ? 'top-10' : 'top-0')}>{sidebar}</aside>
 
       {/* Mobile: folha "Mais" */}
       {open && (

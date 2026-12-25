@@ -1,4 +1,4 @@
--- ETAPA 3 da área admin: ESCRITAS do administrador (NÃO aplicada ainda: aguardando aprovação).
+-- ETAPA 3 da área admin: ESCRITAS do administrador. Aplicada em 2026-12-24 (migração "admin_gestao_etapa3").
 -- Tudo passa por funções do banco que (1) exigem is_admin(), (2) gravam na auditoria, (3) rodam numa única transação.
 -- Nenhuma chave administrativa vai para o frontend; o admin continua sem permissão de escrita direta nas tabelas.
 

@@ -1,0 +1,4 @@
+-- Aplicada em 2026-12-24 (migração "messages_guard_admin_transfer").
+-- O gatilho messages_guard barrava qualquer troca de professor_id em mensagens, inclusive a feita pelo admin ao
+-- transferir um aluno. Agora o admin pode alterar SOMENTE professor_id; texto e demais campos seguem protegidos.
+-- (Corpo da função: ver pg_get_functiondef('public.messages_guard()') no banco.)
